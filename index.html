@@ -59,6 +59,10 @@
   .esito.errore{background:#8c1d14}
   .esito.info{background:#5b4a12}
   .kiosk-piede{margin-top:auto;opacity:.6;font-size:15px;padding-top:20px}
+  #riposo{position:fixed;inset:0;background:#000;z-index:20;display:flex;align-items:center;justify-content:center;
+    color:#3a4a57;text-align:center;font-size:18px;cursor:none}
+  #riposo .riposo-ora{font-size:72px;font-weight:200;color:#4d6070}
+  #riposo .riposo-testo{transition:transform 1s}
 
   /* ---------- PANNELLO AMMINISTRAZIONE ---------- */
   #admin{max-width:1200px;margin:0 auto;padding:16px}
@@ -313,6 +317,11 @@
 </section>
 
 <!-- ======================= MODALE ======================= -->
+<!-- Salvaschermo del kiosk: schermo scuro ma tablet sveglio -->
+<div id="riposo" hidden>
+  <div class="riposo-testo"><div class="riposo-ora"></div><div>Avvicina il badge al lettore</div></div>
+</div>
+
 <div class="modale" id="modale" hidden>
   <div class="box">
     <h3 id="modTitolo"></h3>
@@ -831,6 +840,8 @@ function mostraEsito(tipo, titolo, sotto) {
   document.getElementById('esitoSotto').textContent = sotto;
   clearTimeout(timerEsito);
   timerEsito = setTimeout(esitoAttesa, 5000); // dopo 5 secondi torna in attesa
+  mostraRiposo(false);                         // se era nel salvaschermo, si riaccende
+  ultimaAttivita = Date.now();
 }
 function esitoAttesa() {
   document.getElementById('esito').className = 'esito';
@@ -876,9 +887,48 @@ document.getElementById('btnSchermoIntero').onclick = async () => {
   try {
     if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
     else await document.exitFullscreen();
-    if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); // schermo sempre acceso
   } catch (e) {}
+  teniSchermoAcceso();
 };
+
+/* ---------------------------------------------------------------------
+   SCHERMO SEMPRE ACCESO (solo sul tablet configurato come kiosk)
+   Se il tablet va in standby il browser si "addormenta" e il lettore
+   RFID non viene più letto. La pagina chiede quindi al sistema di non
+   spegnere lo schermo (Wake Lock). Il permesso si perde quando la
+   pagina viene nascosta, per questo lo richiediamo di nuovo appena
+   torna visibile e a ogni tocco o passaggio di badge.
+   --------------------------------------------------------------------- */
+let wakeLock = null;
+async function teniSchermoAcceso() {
+  if (!tokenKiosk() || wakeLock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (e) { wakeLock = null; } // es. batteria scarica o risparmio energetico attivo
+}
+document.addEventListener('visibilitychange', teniSchermoAcceso);
+['click', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, teniSchermoAcceso));
+setInterval(teniSchermoAcceso, 60000);
+setTimeout(teniSchermoAcceso, 0); // appena la pagina è pronta
+
+/* SALVASCHERMO: dopo 2 minuti senza timbrature il kiosk diventa scuro
+   (meno consumo e niente "stampo" sullo schermo) ma resta acceso e
+   continua a leggere i badge. Un tocco o un badge lo riaccendono. */
+const RIPOSO_DOPO_MS = 2 * 60000;
+function mostraRiposo(attivo) {
+  document.getElementById('riposo').hidden = !attivo;
+}
+['click', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, () => mostraRiposo(false)));
+setInterval(() => {
+  const r = document.getElementById('riposo');
+  if (vista === 'kiosk' && tokenKiosk() && Date.now() - ultimaAttivita > RIPOSO_DOPO_MS) {
+    r.querySelector('.riposo-ora').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    // sposta un po' il testo ogni volta, per non segnare sempre gli stessi pixel
+    r.querySelector('.riposo-testo').style.transform = `translate(${Math.round(Math.random() * 40 - 20)}vw, ${Math.round(Math.random() * 40 - 20)}vh)`;
+    mostraRiposo(true);
+  }
+}, 15000);
 
 /* =====================================================================
    7. MODALE GENERICA
