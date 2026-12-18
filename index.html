@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timbrature – Hotel Rosanna</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icona-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!--
@@ -83,8 +85,8 @@
   /* Menu laterale */
   .lato{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px;padding:22px 14px;border-right:1px solid var(--bordo);background:#f9f5ee}
   .marchio{display:flex;align-items:center;gap:10px;padding:0 8px}
-  .marchio .logo{width:38px;height:38px;border-radius:11px;background:var(--primario);color:#fff;display:grid;place-items:center;flex:none}
-  .marchio .logo svg{width:22px;height:22px}
+  .marchio .logo{width:42px;height:42px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none;box-shadow:var(--ombra)}
+  .marchio .logo img{width:32px;height:32px;display:block}
   .marchio b{display:block;font-size:15px;letter-spacing:-.01em}
   .marchio span{font-size:12.5px;color:var(--tenue)}
   .schede{display:flex;flex-direction:column;gap:3px}
@@ -264,7 +266,7 @@
 <!-- ======================= KIOSK ======================= -->
 <section id="kiosk">
   <header>
-    <div><strong>Hotel Rosanna</strong> · Rilevazione presenze</div>
+    <div style="display:flex;align-items:center;gap:10px"><img src="logo-bianco.png" alt="" style="height:30px;width:30px"><span><strong>Hotel Rosanna</strong> · Rilevazione presenze</span></div>
     <div style="display:flex;gap:8px">
       <button id="btnSchermoIntero" title="Schermo intero">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
@@ -289,7 +291,7 @@
   <!-- Menu laterale (su tablet e telefono diventa una barra in alto) -->
   <aside class="lato">
     <div class="marchio">
-      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 15c2 0 2-1.5 4.5-1.5S10 15 12 15s2.5-1.5 4.5-1.5S19 15 21 15M3 19c2 0 2-1.5 4.5-1.5S10 19 12 19s2.5-1.5 4.5-1.5S19 19 21 19"/><circle cx="12" cy="7.5" r="3"/></svg></div>
+      <div class="logo"><img src="logo.png" alt="Logo Hotel Rosanna"></div>
       <div><b>Hotel Rosanna</b><span>Presenze personale</span></div>
     </div>
     <nav class="schede" id="schede">
