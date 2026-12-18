@@ -3,6 +3,7 @@
 -- ---------------------------------------------------------------------
 -- Da incollare UNA VOLTA nel SQL Editor del progetto Supabase di
 -- Hotel Rosanna (Dashboard -> SQL Editor -> New query -> Run).
+-- Dopo questo file esegui, in ordine, i file aggiornamento-XX-*.sql.
 --
 -- Sicurezza:
 --  * La pagina web è pubblica (GitHub Pages) e la chiave "publishable"

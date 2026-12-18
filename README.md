@@ -4,12 +4,14 @@ Webapp per la rilevazione presenze con badge RFID (le tessere delle camere).
 
 - `index.html`: la webapp (kiosk + pannello), pubblicata su GitHub Pages
 - `supabase/schema.sql`: database e regole di sicurezza (Supabase di Hotel Rosanna)
+- `supabase/aggiornamento-01-chiamate.sql`: dipendenti a chiamata, calendario chiamate, note, eliminazione dipendenti
 
 ## Configurazione Supabase (una volta sola)
 
 1. Su [supabase.com](https://supabase.com), con l'account **Hotel Rosanna**, crea un nuovo progetto
    (regione consigliata: *Central EU – Frankfurt*).
 2. **SQL Editor → New query**: incolla tutto `supabase/schema.sql` e premi **Run**.
+   Poi, sempre da **New query**, incolla ed esegui `supabase/aggiornamento-01-chiamate.sql`.
 3. **Authentication → Users → Add user → Create new user**: inserisci la tua email e una password,
    spunta *Auto Confirm User*.
 4. Di nuovo nel **SQL Editor**, abilita il tuo utente al pannello (metti la tua email):

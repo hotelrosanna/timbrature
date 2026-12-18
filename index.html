@@ -110,6 +110,22 @@
   tfoot td{font-weight:700;border-top:2px solid var(--bordo)}
   button:disabled{opacity:.45;cursor:not-allowed}
   a.link{color:var(--primario);text-decoration:none;font-weight:600}
+  /* ---------- CALENDARIO CHIAMATE ---------- */
+  .calendario{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;touch-action:none;user-select:none}
+  .calendario .intest{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--tenue);text-align:center}
+  .giorno{min-height:78px;border:1px solid var(--bordo);border-radius:10px;padding:6px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:3px;font-size:12px}
+  .giorno:hover{border-color:var(--primario)}
+  .giorno .n{font-weight:700;font-size:15px}
+  .giorno.festivo .n{color:var(--err)}
+  .giorno.oggi{box-shadow:inset 0 0 0 2px var(--primario)}
+  .giorno.chiamato{background:var(--ok-bg);border-color:var(--ok)}
+  .giorno.chiamato .stato{color:var(--ok);font-weight:700}
+  .giorno.anteprima-si{background:#c9ecd6;border-color:var(--ok)}
+  .giorno.anteprima-no{background:var(--err-bg);border-color:var(--err)}
+  .giorno .avviso{color:var(--warn);font-weight:600}
+  .giorno .conNota{color:var(--primario);font-weight:600}
+  .giorno.fuori{visibility:hidden}
+  @media (max-width:600px){.giorno{min-height:56px;padding:4px;font-size:10px}}
   .attesa-badge{padding:14px;border:2px dashed var(--primario);border-radius:10px;text-align:center;color:var(--primario);font-weight:600}
 </style>
 </head>
@@ -147,6 +163,7 @@
       <button data-scheda="riepilogo" class="attiva">Riepilogo</button>
       <button data-scheda="foglio">Foglio ore</button>
       <button data-scheda="timbrature">Timbrature</button>
+      <button data-scheda="chiamate">Chiamate</button>
       <button data-scheda="dipendenti">Dipendenti</button>
       <button data-scheda="impostazioni">Impostazioni</button>
       <button id="btnKiosk" class="primario">Torna al kiosk</button>
@@ -247,6 +264,52 @@
     </div>
   </div>
 
+  <!-- CHIAMATE (dipendenti a chiamata) -->
+  <div id="scheda-chiamate" hidden>
+    <div class="card" id="cAvviso" hidden></div>
+    <div class="card">
+      <div class="filtri">
+        <button id="cPrec" title="Mese precedente">‹</button>
+        <label>Mese <input type="month" id="cMese"></label>
+        <button id="cSucc" title="Mese successivo">›</button>
+        <label>Dipendente a chiamata <select id="cDip"></select></label>
+        <label>Formato <select id="cFormato"><option value="pdf">PDF</option><option value="csv">CSV (Excel)</option></select></label>
+        <button id="cEsporta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg> Esporta chiamate del mese
+        </button>
+      </div>
+      <p class="tenue" style="margin-bottom:0">Tocca un giorno per segnare o togliere la chiamata.
+        Per più giorni consecutivi <b>trascina</b> dal primo all'ultimo giorno, oppure usa Dal / Al qui sotto.</p>
+      <div class="filtri" style="margin-top:12px">
+        <label>Dal <input type="date" id="cDal"></label>
+        <label>Al <input type="date" id="cAl"></label>
+        <button id="cAggiungi" class="primario">Segna chiamate</button>
+        <button id="cTogli">Togli chiamate</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="cTitolo"></h2>
+      <div id="cCalendario" class="calendario"></div>
+      <p id="cTotale" style="margin-bottom:0"></p>
+    </div>
+    <div class="card">
+      <h2>Riepilogo del mese</h2>
+      <div class="tabella" id="cRiepilogo"></div>
+    </div>
+    <div class="card">
+      <h2>Note</h2>
+      <div class="filtri">
+        <label>Data <input type="date" id="nData"></label>
+        <label>Dipendente <select id="nDip"></select></label>
+        <label style="flex:1;min-width:240px">Nota <input id="nTesto" placeholder="es. chiamato per il turno sbagliato, doveva essere sabato"></label>
+        <button id="nAggiungi" class="primario">Aggiungi nota</button>
+      </div>
+      <label style="flex-direction:row;align-items:center;gap:8px;margin-top:10px">
+        <input type="checkbox" id="nSoloDip" checked> Mostra solo le note del dipendente scelto</label>
+      <div class="tabella" id="nLista"></div>
+    </div>
+  </div>
+
   <!-- DIPENDENTI -->
   <div id="scheda-dipendenti" hidden>
     <div class="card">
@@ -257,7 +320,7 @@
     </div>
     <div class="card">
       <div class="tabella"><table>
-        <thead><tr><th>Nome</th><th>Reparto</th><th>Badge</th><th>Stato</th><th></th></tr></thead>
+        <thead><tr><th>Nome</th><th>Reparto</th><th>Badge</th><th>Tipo</th><th>Stato</th><th></th></tr></thead>
         <tbody id="tabDipendenti"></tbody>
       </table></div>
     </div>
@@ -371,7 +434,7 @@ const PREDEFINITE = {
   domenicheFestive: false // se true, anche le domeniche contano come festive
 };
 
-const vuoto = () => ({ dipendenti: [], timbrature: [], sconosciuti: [], log: [], impostazioni: { ...PREDEFINITE }, kioskToken: '' });
+const vuoto = () => ({ dipendenti: [], timbrature: [], chiamate: [], note: [], sconosciuti: [], log: [], impostazioni: { ...PREDEFINITE }, kioskToken: '' });
 const clona = o => JSON.parse(JSON.stringify(o));
 let db = vuoto();      // dati su cui lavora il pannello
 let copia = vuoto();   // ultima versione uguale al database (serve a capire cosa è cambiato)
@@ -391,11 +454,19 @@ function registraLog(azione, dettaglio) {
 
 // Conversione righe del database <-> oggetti dell'app
 const daDb = {
-  dip: r => ({ id: r.id, nome: r.nome, reparto: r.reparto || '', badge: r.badge, attivo: r.attivo }),
+  dip: r => ({ id: r.id, nome: r.nome, reparto: r.reparto || '', badge: r.badge || '', attivo: r.attivo, aChiamata: !!r.a_chiamata }),
+  chiamata: r => ({ id: r.id, dipId: r.dip_id, data: r.data }),
+  nota: r => ({ id: r.id, dipId: r.dip_id || '', data: r.data, testo: r.testo }),
   timb: r => ({ id: r.id, dipId: r.dip_id, ts: new Date(r.ts).getTime(), tipo: r.tipo, fonte: r.fonte, nota: r.nota || '' })
 };
 const versoDb = {
-  dip: d => ({ id: d.id, nome: d.nome, reparto: d.reparto || null, badge: d.badge, attivo: d.attivo !== false }),
+  dip: d => {
+    const r = { id: d.id, nome: d.nome, reparto: d.reparto || null, badge: d.badge || null, attivo: d.attivo !== false };
+    if (chiamateAttive) r.a_chiamata = !!d.aChiamata; // colonna presente solo dopo l'aggiornamento 01
+    return r;
+  },
+  chiamata: c => ({ id: c.id, dip_id: c.dipId, data: c.data }),
+  nota: n => ({ id: n.id, dip_id: n.dipId || null, data: n.data, testo: n.testo }),
   timb: t => ({ id: t.id, dip_id: t.dipId, ts: new Date(t.ts).toISOString(), tipo: t.tipo, fonte: t.fonte, nota: t.nota || null })
 };
 
@@ -410,20 +481,42 @@ async function leggiTutto(creaQuery) {
   }
 }
 
+// Le tabelle delle chiamate esistono solo dopo aver eseguito
+// supabase/aggiornamento-01-chiamate.sql: se mancano, il resto funziona lo stesso
+let chiamateAttive = false;
+async function leggiChiamate(inizio) {
+  try {
+    const [ch, no] = await Promise.all([
+      leggiTutto(() => sb.from('chiamate').select('*').gte('data', inizio.slice(0, 10)).order('data').order('id')),
+      leggiTutto(() => sb.from('note_chiamate').select('*').order('data', { ascending: false }).order('id'))
+    ]);
+    chiamateAttive = true;
+    return { chiamate: ch.map(daDb.chiamata), note: no.map(daDb.nota) };
+  } catch (e) {
+    const manca = ['42P01', 'PGRST205'].includes(e.code) || /does not exist|schema cache/i.test(e.message || '');
+    if (!manca) throw e;
+    chiamateAttive = false;
+    return { chiamate: [], note: [] };
+  }
+}
+
 // Carica i dati dal database (timbrature dal 1° gennaio dell'anno scorso)
 async function caricaDati() {
   const inizio = new Date(new Date().getFullYear() - 1, 0, 1).toISOString();
-  const [dip, timb, scon, log, imp] = await Promise.all([
+  const [dip, timb, scon, log, imp, chiam] = await Promise.all([
     leggiTutto(() => sb.from('dipendenti').select('*').order('nome').order('id')),
     leggiTutto(() => sb.from('timbrature').select('*').gte('ts', inizio).order('ts').order('id')),
     sb.from('badge_sconosciuti').select('*').order('ts', { ascending: false }).limit(50),
     sb.from('registro').select('*').order('ts', { ascending: false }).limit(300),
-    sb.from('impostazioni').select('*').eq('id', 1).single()
+    sb.from('impostazioni').select('*').eq('id', 1).single(),
+    leggiChiamate(inizio)
   ]);
   for (const r of [scon, log, imp]) if (r.error) throw r.error;
   db = {
     dipendenti: dip.map(daDb.dip),
     timbrature: timb.map(daDb.timb),
+    chiamate: chiam.chiamate,
+    note: chiam.note,
     sconosciuti: scon.data.map(r => ({ id: r.id, codice: r.codice, ts: new Date(r.ts).getTime() })),
     log: log.data.reverse().map(r => ({ id: r.id, ts: new Date(r.ts).getTime(), azione: r.azione, dettaglio: r.dettaglio || '' })),
     impostazioni: { ...PREDEFINITE, ...(imp.data.valori || {}) },
@@ -456,6 +549,21 @@ async function sincronizza() {
     const tTolte = prima.timbrature.filter(t => !(t.id in tOra)).map(t => t.id);
     if (tCambiate.length) ok(await sb.from('timbrature').upsert(tCambiate.map(versoDb.timb)));
     if (tTolte.length) ok(await sb.from('timbrature').delete().in('id', tTolte));
+    // Chiamate e note: prima le cancellazioni (una chiamata tolta e rimessa
+    // nello stesso giorno ha un id nuovo, e il giorno deve essere libero)
+    if (chiamateAttive) {
+      for (const [tab, chiave, conv] of [['chiamate', 'chiamate', versoDb.chiamata], ['note_chiamate', 'note', versoDb.nota]]) {
+        const pM = mappa(prima[chiave]), oM = mappa(ora[chiave]);
+        const tolte = prima[chiave].filter(x => !(x.id in oM)).map(x => x.id);
+        const cambiate = ora[chiave].filter(x => pM[x.id] !== JSON.stringify(x));
+        if (tolte.length) ok(await sb.from(tab).delete().in('id', tolte));
+        if (cambiate.length) ok(await sb.from(tab).upsert(cambiate.map(conv)));
+      }
+    }
+    // Dipendenti eliminati (per ultimi: le loro timbrature sono già state tolte)
+    const dOra = new Set(ora.dipendenti.map(d => d.id));
+    const dTolti = prima.dipendenti.filter(d => !dOra.has(d.id)).map(d => d.id);
+    if (dTolti.length) ok(await sb.from('dipendenti').delete().in('id', dTolti));
     // Badge sconosciuti tolti dall'elenco
     const sOra = new Set(ora.sconosciuti.map(x => x.id));
     const sTolti = prima.sconosciuti.filter(x => !sOra.has(x.id)).map(x => x.id);
@@ -1009,7 +1117,7 @@ setInterval(() => {
 // Schede del pannello
 function vaiScheda(nome) {
   document.querySelectorAll('#schede [data-scheda]').forEach(x => x.classList.toggle('attiva', x.dataset.scheda === nome));
-  ['riepilogo', 'foglio', 'timbrature', 'dipendenti', 'impostazioni'].forEach(n =>
+  ['riepilogo', 'foglio', 'timbrature', 'chiamate', 'dipendenti', 'impostazioni'].forEach(n =>
     document.getElementById('scheda-' + n).hidden = n !== nome);
   aggiornaTutto();
 }
@@ -1197,6 +1305,8 @@ function formDipendente(d, badgeIniziale) {
     <label>Reparto <input id="mReparto" list="listaReparti" value="${esc(d?.reparto || '')}">
       <datalist id="listaReparti">${REPARTI.map(r => `<option value="${r}">`).join('')}</datalist></label>
     <label>Codice badge <input id="mBadge" value="${esc(d?.badge || badgeIniziale || '')}"></label>
+    ${chiamateAttive ? `<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="mChiamata" ${d?.aChiamata ? 'checked' : ''}>
+      Dipendente a chiamata (il badge non è obbligatorio)</label>` : ''}
     <button type="button" id="mLeggiBadge">Leggi badge dal lettore</button>
     <div id="mAttesa" class="attesa-badge" hidden>Passa ora il badge sul lettore…</div>`;
 }
@@ -1213,18 +1323,19 @@ function collegaLetturaBadge() {
 }
 function salvaDipendente(d) {
   const nome = val('mNome'), badge = normalizzaBadge(val('mBadge'));
+  const aChiamata = !!document.getElementById('mChiamata')?.checked;
   if (!nome) return erroreModale('Inserisci il nome'), false;
-  if (!badge) return erroreModale('Associa un badge'), false;
-  const doppione = db.dipendenti.find(x => x.badge === badge && x.id !== d?.id);
+  if (!badge && !aChiamata) return erroreModale('Associa un badge'), false;
+  const doppione = badge && db.dipendenti.find(x => x.badge === badge && x.id !== d?.id);
   if (doppione) return erroreModale(`Badge già assegnato a ${doppione.nome}`), false;
   if (d) {
-    registraLog('Dipendente modificato', `${d.nome} → ${nome}, reparto ${val('mReparto')}, badge ${badge}`);
-    Object.assign(d, { nome, reparto: val('mReparto'), badge });
+    registraLog('Dipendente modificato', `${d.nome} → ${nome}, reparto ${val('mReparto')}, badge ${badge || 'nessuno'}${aChiamata ? ', a chiamata' : ''}`);
+    Object.assign(d, { nome, reparto: val('mReparto'), badge, aChiamata });
   } else {
-    db.dipendenti.push({ id: nuovoId(), nome, reparto: val('mReparto'), badge, attivo: true });
-    registraLog('Dipendente aggiunto', `${nome}, badge ${badge}`);
+    db.dipendenti.push({ id: nuovoId(), nome, reparto: val('mReparto'), badge, attivo: true, aChiamata });
+    registraLog('Dipendente aggiunto', `${nome}, badge ${badge || 'nessuno'}${aChiamata ? ', a chiamata' : ''}`);
   }
-  db.sconosciuti = db.sconosciuti.filter(s => s.codice !== badge);
+  if (badge) db.sconosciuti = db.sconosciuti.filter(s => s.codice !== badge);
   salva(); aggiornaTutto();
 }
 
@@ -1246,16 +1357,39 @@ window.attivaDipendente = id => {
   salva(); aggiornaTutto();
 };
 
+// Eliminazione definitiva: toglie il dipendente con timbrature, chiamate e note
+const plur = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
+window.eliminaDipendente = id => {
+  const d = dipendente(id);
+  const conta = arr => arr.filter(x => x.dipId === id).length;
+  const nT = conta(db.timbrature), nC = conta(db.chiamate), nN = conta(db.note);
+  apriModale('Elimina dipendente', `<p style="margin:0">Vuoi eliminare <b>${esc(d.nome)}</b>?</p>
+    <p style="margin:0">Verranno cancellate anche <b>${plur(nT, 'timbratura', 'timbrature')}</b>, <b>${plur(nC, 'chiamata', 'chiamate')}</b>
+      e <b>${plur(nN, 'nota', 'note')}</b>.
+      <b style="color:var(--err)">Non si può annullare.</b></p>
+    <p class="tenue" style="margin:0">Se vuoi solo impedirgli di timbrare ma tenere le ore per le buste paga, usa "Disattiva".</p>`,
+    () => {
+      db.dipendenti = db.dipendenti.filter(x => x.id !== id);
+      db.timbrature = db.timbrature.filter(x => x.dipId !== id);
+      db.chiamate = db.chiamate.filter(x => x.dipId !== id);
+      db.note = db.note.filter(x => x.dipId !== id);
+      registraLog('Dipendente eliminato', `${d.nome}, badge ${d.badge || 'nessuno'} (${plur(nT, 'timbratura', 'timbrature')}, ${plur(nC, 'chiamata', 'chiamate')}, ${plur(nN, 'nota', 'note')})`);
+      salva(); aggiornaTutto();
+    }, 'Elimina definitivamente');
+};
+
 function renderDipendenti() {
   const lista = [...db.dipendenti].sort((a, b) => a.nome.localeCompare(b.nome));
   document.getElementById('tabDipendenti').innerHTML = lista.length ? lista.map(d => `<tr>
-      <td>${esc(d.nome)}</td><td>${esc(d.reparto || '')}</td><td><code>${esc(d.badge)}</code></td>
+      <td>${esc(d.nome)}</td><td>${esc(d.reparto || '')}</td><td>${d.badge ? `<code>${esc(d.badge)}</code>` : '<span class="tenue">—</span>'}</td>
+      <td>${d.aChiamata ? '<span class="etichetta e-blu">A chiamata</span>' : ''}</td>
       <td>${d.attivo === false ? '<span class="etichetta e-info">Disattivato</span>' : '<span class="etichetta e-ok">Attivo</span>'}</td>
       <td style="white-space:nowrap">
         <button class="piccolo" onclick="modificaDipendente('${d.id}')">Modifica</button>
         <button class="piccolo" onclick="attivaDipendente('${d.id}')">${d.attivo === false ? 'Riattiva' : 'Disattiva'}</button>
+        <button class="piccolo pericolo" onclick="eliminaDipendente('${d.id}')">Elimina</button>
       </td></tr>`).join('')
-    : '<tr><td colspan="5" class="vuoto">Nessun dipendente. Aggiungi il primo con "+ Nuovo dipendente".</td></tr>';
+    : '<tr><td colspan="6" class="vuoto">Nessun dipendente. Aggiungi il primo con "+ Nuovo dipendente".</td></tr>';
 }
 
 /* =====================================================================
@@ -1734,13 +1868,241 @@ document.getElementById('xTotAnno').onclick = () => {
 };
 
 /* =====================================================================
+   15b. SCHEDA CHIAMATE (dipendenti a chiamata)
+   ---------------------------------------------------------------------
+   Calendario del mese: ogni giorno segnato = il dipendente è stato
+   chiamato. Accanto si vedono le ore timbrate, così saltano all'occhio
+   i giorni "chiamato ma senza timbrature" e "timbrato senza chiamata".
+   ===================================================================== */
+const dipChiamata = () => [...db.dipendenti].filter(d => d.aChiamata)
+  .sort((a, b) => (a.attivo === false) - (b.attivo === false) || a.nome.localeCompare(b.nome));
+const eChiamato = (dipId, data) => db.chiamate.some(c => c.dipId === dipId && c.data === data);
+
+function giorniTra(dal, al) { // tutti i giorni da "dal" ad "al" compresi (in qualsiasi ordine)
+  if (dal > al) [dal, al] = [al, dal];
+  const out = [], d = new Date(dal + 'T12:00');
+  while (dataISO(d.getTime()) <= al) { out.push(dataISO(d.getTime())); d.setDate(d.getDate() + 1); }
+  return out;
+}
+
+// Segna (si = true) o toglie (si = false) la chiamata in un elenco di giorni
+function impostaChiamate(dipId, giorni, si) {
+  const cambiati = giorni.filter(g => eChiamato(dipId, g) !== si);
+  if (!cambiati.length) return;
+  if (si) cambiati.forEach(g => db.chiamate.push({ id: nuovoId(), dipId, data: g }));
+  else db.chiamate = db.chiamate.filter(c => !(c.dipId === dipId && cambiati.includes(c.data)));
+  const periodo = cambiati.length === 1 ? fmtDataBreve(cambiati[0])
+    : `${fmtDataBreve(cambiati[0])} - ${fmtDataBreve(cambiati[cambiati.length - 1])} (${cambiati.length} giorni)`;
+  registraLog(si ? 'Chiamata segnata' : 'Chiamata tolta', `${nomeDip(dipId)}: ${periodo}`);
+  salva(); renderChiamate();
+}
+
+function riempiSelectChiamate() {
+  const sel = document.getElementById('cDip'), prima = sel.value;
+  const lista = dipChiamata();
+  sel.innerHTML = lista.map(d => `<option value="${d.id}">${esc(d.nome)}${d.attivo === false ? ' (disattivato)' : ''}</option>`).join('')
+    || '<option value="">— nessuno —</option>';
+  sel.value = lista.some(d => d.id === prima) ? prima : (lista[0]?.id || '');
+  const n = document.getElementById('nDip'), primaN = n.value;
+  n.innerHTML = '<option value="">(nota generale)</option>' + lista.map(d => `<option value="${d.id}">${esc(d.nome)}</option>`).join('');
+  // La nota va di default al dipendente del calendario, finché non se ne sceglie un altro
+  n.value = n.dataset.scelto && [...n.options].some(o => o.value === primaN) ? primaN : sel.value;
+}
+
+function renderChiamate() {
+  const avviso = document.getElementById('cAvviso');
+  const blocchi = ['cCalendario', 'cRiepilogo', 'nLista'];
+  if (!chiamateAttive) {
+    avviso.hidden = false;
+    avviso.innerHTML = `<b>Manca un aggiornamento del database.</b> Apri Supabase &rarr; SQL Editor, incolla il contenuto del file
+      <code>supabase/aggiornamento-01-chiamate.sql</code> e premi Run. Poi ricarica questa pagina.`;
+    blocchi.forEach(id => document.getElementById(id).innerHTML = '');
+    return;
+  }
+  riempiSelectChiamate();
+  const mese = val('cMese'), dipId = val('cDip');
+  if (!dipChiamata().length) {
+    avviso.hidden = false;
+    avviso.innerHTML = 'Nessun dipendente a chiamata. Crealo nella scheda <b>Dipendenti</b> spuntando "Dipendente a chiamata".';
+  } else avviso.hidden = true;
+
+  // Ore timbrate nel mese (per confronto con le chiamate)
+  const gg = calcolaGiornate(db.timbrature, S()).filter(g => g.data.startsWith(mese));
+  const giornata = (id, data) => gg.find(g => g.dipId === id && g.data === data);
+  const oggi = dataISO(Date.now());
+
+  // ---- Calendario del dipendente scelto ----
+  const giorni = giorniDelMese(mese);
+  const vuoti = (new Date(giorni[0] + 'T12:00').getDay() + 6) % 7; // lunedì = 0
+  const noteDip = new Set(db.note.filter(n => n.dipId === dipId).map(n => n.data));
+  let html = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'].map(x => `<div class="intest">${x}</div>`).join('');
+  html += '<div class="giorno fuori"></div>'.repeat(vuoti);
+  html += giorni.map(data => {
+    const ch = dipId && eChiamato(dipId, data), g = dipId && giornata(dipId, data);
+    const festa = nomeFesta(data, S()) || new Date(data + 'T12:00').getDay() === 0;
+    let righe = ch ? '<span class="stato">Chiamato</span>' : '';
+    if (g && g.pagatoMin) righe += `<span>${fmtHM(g.pagatoMin)} timbrate</span>`;
+    else if (g) righe += '<span class="avviso">timbrature da verificare</span>';
+    if (g && !ch) righe += '<span class="avviso">senza chiamata</span>';
+    if (ch && !g && data < oggi) righe += '<span class="avviso">nessuna timbratura</span>';
+    if (noteDip.has(data)) righe += '<span class="conNota">nota</span>';
+    return `<div class="giorno${ch ? ' chiamato' : ''}${festa ? ' festivo' : ''}${data === oggi ? ' oggi' : ''}" data-giorno="${data}">
+      <span class="n">${Number(data.slice(8))}</span>${righe}</div>`;
+  }).join('');
+  document.getElementById('cCalendario').innerHTML = dipId ? html : '';
+  document.getElementById('cTitolo').textContent = dipId ? `${nomeDip(dipId)} · ${nomeMese(mese)}` : nomeMese(mese);
+  const nCh = db.chiamate.filter(c => c.dipId === dipId && c.data.startsWith(mese)).length;
+  document.getElementById('cTotale').innerHTML = dipId ? `Chiamate nel mese: <b>${nCh}</b>` : '';
+
+  // ---- Riepilogo del mese per tutti i dipendenti a chiamata ----
+  const righe = riepilogoChiamate(mese, gg);
+  document.getElementById('cRiepilogo').innerHTML = righe.length ? `<table>
+    <thead><tr><th>Dipendente</th><th>Giorni chiamato</th><th>Giorni timbrati</th><th>Ore</th>
+      <th>Chiamato senza timbrature</th><th>Timbrato senza chiamata</th></tr></thead>
+    <tbody>${righe.map(r => `<tr><td><a href="#" class="link" onclick="document.getElementById('cDip').value='${r.id}';renderChiamate();return false">${esc(r.nome)}</a></td>
+      <td class="num">${r.chiamate}</td><td class="num">${r.timbrati}</td><td class="num">${fmtHM(r.min)}</td>
+      <td class="num">${r.senzaTimb ? `<span class="etichetta e-warn">${r.senzaTimb}</span>` : 0}</td>
+      <td class="num">${r.senzaChiamata ? `<span class="etichetta e-warn">${r.senzaChiamata}</span>` : 0}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="vuoto">Nessun dipendente a chiamata.</p>';
+
+  renderNote();
+}
+
+// Una riga per dipendente a chiamata: chiamate e timbrature del mese
+function riepilogoChiamate(mese, gg) {
+  const oggi = dataISO(Date.now());
+  return dipChiamata().map(d => {
+    const giorniCh = db.chiamate.filter(c => c.dipId === d.id && c.data.startsWith(mese)).map(c => c.data).sort();
+    const suoi = gg.filter(g => g.dipId === d.id);
+    return {
+      id: d.id, nome: d.nome, giorni: giorniCh, chiamate: giorniCh.length,
+      timbrati: suoi.filter(g => g.lavoratoMin > 0).length,
+      min: suoi.reduce((s, g) => s + g.pagatoMin, 0),
+      senzaTimb: giorniCh.filter(x => x < oggi && !suoi.some(g => g.data === x)).length,
+      senzaChiamata: suoi.filter(g => !giorniCh.includes(g.data)).length
+    };
+  }).filter(r => r.chiamate || r.timbrati || dipendente(r.id).attivo !== false);
+}
+
+// ---- Selezione dei giorni: tocco singolo o trascinamento ----
+let trascina = null; // { dipId, inizio, fine, si }
+function giornoSotto(e) { return document.elementFromPoint(e.clientX, e.clientY)?.closest('.giorno[data-giorno]'); }
+function evidenziaTrascina() {
+  const sel = trascina ? new Set(giorniTra(trascina.inizio, trascina.fine)) : new Set();
+  document.querySelectorAll('#cCalendario .giorno[data-giorno]').forEach(el => {
+    el.classList.toggle('anteprima-si', !!trascina && trascina.si && sel.has(el.dataset.giorno));
+    el.classList.toggle('anteprima-no', !!trascina && !trascina.si && sel.has(el.dataset.giorno));
+  });
+}
+const cal = document.getElementById('cCalendario');
+cal.addEventListener('pointerdown', e => {
+  const el = giornoSotto(e), dipId = val('cDip');
+  if (!el || !dipId) return;
+  e.preventDefault();
+  // Se il primo giorno era vuoto si SEGNANO i giorni, altrimenti si TOLGONO
+  trascina = { dipId, inizio: el.dataset.giorno, fine: el.dataset.giorno, si: !eChiamato(dipId, el.dataset.giorno) };
+  evidenziaTrascina();
+});
+cal.addEventListener('pointermove', e => {
+  if (!trascina) return;
+  const el = giornoSotto(e);
+  if (el && el.dataset.giorno !== trascina.fine) { trascina.fine = el.dataset.giorno; evidenziaTrascina(); }
+});
+document.addEventListener('pointerup', () => {
+  if (!trascina) return;
+  const t = trascina; trascina = null;
+  impostaChiamate(t.dipId, giorniTra(t.inizio, t.fine), t.si);
+  evidenziaTrascina();
+});
+document.addEventListener('pointercancel', () => { trascina = null; evidenziaTrascina(); });
+
+// ---- Periodo Dal / Al (anche su più mesi) ----
+function periodoChiamate(si) {
+  const dipId = val('cDip'), dal = val('cDal'), al = val('cAl') || val('cDal');
+  if (!dipId) return alert('Prima crea un dipendente a chiamata.');
+  if (!dal) return alert('Scegli almeno la data "Dal".');
+  const giorni = giorniTra(dal, al);
+  if (giorni.length > 62) return alert('Periodo troppo lungo (massimo 62 giorni).');
+  impostaChiamate(dipId, giorni, si);
+}
+document.getElementById('cAggiungi').onclick = () => periodoChiamate(true);
+document.getElementById('cTogli').onclick = () => periodoChiamate(false);
+
+// ---- Navigazione mese e dipendente ----
+function cambiaMeseChiamate(delta) {
+  const [y, m] = val('cMese').split('-').map(Number);
+  document.getElementById('cMese').value = dataISO(new Date(y, m - 1 + delta, 1).getTime()).slice(0, 7);
+  renderChiamate();
+}
+document.getElementById('cPrec').onclick = () => cambiaMeseChiamate(-1);
+document.getElementById('cSucc').onclick = () => cambiaMeseChiamate(1);
+document.getElementById('cMese').onchange = renderChiamate;
+document.getElementById('cDip').onchange = () => { delete document.getElementById('nDip').dataset.scelto; renderChiamate(); };
+document.getElementById('nDip').onchange = e => { e.target.dataset.scelto = '1'; };
+
+// ---- Note (errori di chiamata, promemoria) ----
+function renderNote() {
+  const dipId = val('cDip'), solo = document.getElementById('nSoloDip').checked;
+  const lista = db.note.filter(n => !solo || !dipId || n.dipId === dipId)
+    .sort((a, b) => b.data.localeCompare(a.data));
+  document.getElementById('nLista').innerHTML = lista.length ? `<table style="margin-top:10px">
+    <thead><tr><th>Data</th><th>Dipendente</th><th>Nota</th><th></th></tr></thead>
+    <tbody>${lista.map(n => `<tr><td class="num">${fmtDataBreve(n.data)}</td>
+      <td>${n.dipId ? esc(nomeDip(n.dipId)) : '<span class="tenue">generale</span>'}</td>
+      <td style="white-space:pre-wrap">${esc(n.testo)}</td>
+      <td><button class="piccolo x" title="Elimina nota" onclick="eliminaNota('${n.id}')">×</button></td></tr>`).join('')}</tbody></table>`
+    : '<p class="vuoto">Nessuna nota.</p>';
+}
+function aggiungiNota() {
+  const testo = val('nTesto'), data = val('nData');
+  if (!chiamateAttive) return;
+  if (!data) return alert('Scegli la data della nota.');
+  if (!testo) return document.getElementById('nTesto').focus();
+  const n = { id: nuovoId(), dipId: val('nDip'), data, testo };
+  db.note.push(n);
+  registraLog('Nota chiamate aggiunta', `${n.dipId ? nomeDip(n.dipId) : 'generale'} ${fmtDataBreve(data)}: ${testo}`);
+  document.getElementById('nTesto').value = '';
+  salva(); renderChiamate();
+}
+document.getElementById('nAggiungi').onclick = aggiungiNota;
+document.getElementById('nTesto').addEventListener('keydown', e => { if (e.key === 'Enter') aggiungiNota(); });
+document.getElementById('nSoloDip').onchange = renderNote;
+window.eliminaNota = id => {
+  const n = db.note.find(x => x.id === id);
+  if (!n || !confirm('Eliminare questa nota?')) return;
+  db.note = db.note.filter(x => x.id !== id);
+  registraLog('Nota chiamate eliminata', `${n.dipId ? nomeDip(n.dipId) : 'generale'} ${fmtDataBreve(n.data)}: ${n.testo}`);
+  salva(); renderChiamate();
+};
+
+// ---- Export del mese: una riga per dipendente con i giorni di chiamata ----
+document.getElementById('cEsporta').onclick = () => {
+  const mese = val('cMese');
+  const gg = calcolaGiornate(db.timbrature, S()).filter(g => g.data.startsWith(mese));
+  const righe = riepilogoChiamate(mese, gg);
+  if (!righe.length) return alert('Nessun dipendente a chiamata.');
+  const tot = k => righe.reduce((s, r) => s + r[k], 0);
+  esporta({
+    file: `chiamate_${mese}`,
+    titolo: `Chiamate - ${nomeMese(mese)}`,
+    info: [['Mese', nomeMese(mese)]],
+    testa: ['Dipendente', 'Giorni chiamato', 'Giorni di chiamata', 'Giorni timbrati', 'Ore', 'Chiamato senza timbr.', 'Timbrato senza chiamata'],
+    righe: righe.map(r => [r.nome, r.chiamate, r.giorni.map(x => Number(x.slice(8))).join(', '), r.timbrati, fmtHM(r.min), r.senzaTimb, r.senzaChiamata]),
+    totali: [['TOTALE', tot('chiamate'), '', tot('timbrati'), fmtHM(tot('min')), tot('senzaTimb'), tot('senzaChiamata')]],
+    orizzontale: true
+  }, val('cFormato'));
+};
+
+/* =====================================================================
    16. AVVIO
    ===================================================================== */
 function aggiornaTutto() {
   riempiSelectDip('rDip'); riempiSelectDip('tDip'); riempiSelectDip('fDip');
-  renderRiepilogo(); renderFoglio(); renderTimbrature(); renderDipendenti(); renderImpostazioni();
+  renderRiepilogo(); renderFoglio(); renderTimbrature(); renderChiamate(); renderDipendenti(); renderImpostazioni();
 }
 document.getElementById('fMese').value = dataISO(Date.now()).slice(0, 7);
+document.getElementById('cMese').value = dataISO(Date.now()).slice(0, 7);
+document.getElementById('nData').value = dataISO(Date.now());
 impostaPeriodo('rDal', 'rAl', 'settimana');
 impostaPeriodo('tDal', 'tAl', 'settimana');
 aggiornaOrologio(); setInterval(aggiornaOrologio, 1000);
