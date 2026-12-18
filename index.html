@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timbrature – Hotel Rosanna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!--
   ============================================================
   TIMBRATURE CON BADGE RFID – Hotel Rosanna (prototipo)
@@ -25,22 +27,33 @@
   ============================================================
 -->
 <style>
+  /* Palette "chiaro e caldo": crema, sabbia e azzurro Adriatico */
   :root{
-    --bg:#f4f5f7; --card:#ffffff; --testo:#1c2430; --tenue:#667085; --bordo:#e2e5ea;
-    --primario:#0f5f8c; --primario-chiaro:#e3f0f7;
-    --ok:#127a3f; --ok-bg:#e3f5ea; --warn:#9a5b00; --warn-bg:#fff2d6;
-    --err:#b42318; --err-bg:#fde8e6; --info:#475467; --info-bg:#eef0f3;
+    --bg:#f6f1e9; --card:#fffdf9; --testo:#1d2b33; --tenue:#6b645a; --bordo:#e9e0d2;
+    --primario:#0b6a83; --primario-scuro:#08566b; --primario-chiaro:#e0eff1;
+    --sabbia:#efe4d1; --sabbia-scuro:#b59c72; --notte:#24425a;
+    --ok:#2c774a; --ok-bg:#e3f2e6; --warn:#955706; --warn-bg:#fcefd6;
+    --err:#b0372b; --err-bg:#fbe5e0; --info:#5a564e; --info-bg:#f0ebe2;
+    --ombra:0 1px 2px rgba(70,45,10,.05), 0 10px 28px -16px rgba(70,45,10,.22);
     --kiosk-bg:#0d1b26; --kiosk-testo:#f2f5f8;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--testo)}
-  button{font:inherit;cursor:pointer;border:1px solid var(--bordo);background:var(--card);color:var(--testo);border-radius:8px;padding:8px 14px}
-  button:hover{border-color:var(--primario)}
+  body{margin:0;font-family:"Hanken Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--testo);
+    -webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+  ::selection{background:#bfe0e6;color:var(--testo)}
+  button{font:inherit;font-weight:600;font-size:14px;cursor:pointer;border:1px solid var(--bordo);background:var(--card);color:var(--testo);
+    border-radius:10px;padding:8px 14px;transition:background .15s,border-color .15s,box-shadow .15s}
+  button:hover{border-color:var(--sabbia-scuro);background:#fff}
   button.primario{background:var(--primario);color:#fff;border-color:var(--primario)}
-  button.piccolo{padding:4px 9px;font-size:13px}
+  button.primario:hover{background:var(--primario-scuro);border-color:var(--primario-scuro)}
+  button.piccolo{padding:5px 10px;font-size:13px;border-radius:8px}
   button.pericolo{color:var(--err)}
-  input,select{font:inherit;padding:8px 10px;border:1px solid var(--bordo);border-radius:8px;background:#fff;color:var(--testo)}
-  label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tenue)}
+  button.pericolo:hover{border-color:var(--err);background:var(--err-bg)}
+  :focus-visible{outline:2px solid var(--primario);outline-offset:2px}
+  input,select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--bordo);border-radius:10px;background:#fff;color:var(--testo)}
+  input:focus,select:focus{border-color:var(--primario);outline:none;box-shadow:0 0 0 3px var(--primario-chiaro)}
+  input[type=checkbox]{accent-color:var(--primario);width:16px;height:16px}
+  label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--tenue)}
   svg{width:18px;height:18px;vertical-align:-3px}
   [hidden]{display:none!important}
 
@@ -65,68 +78,177 @@
   #riposo .riposo-testo{transition:transform 1s}
 
   /* ---------- PANNELLO AMMINISTRAZIONE ---------- */
-  #admin{max-width:1200px;margin:0 auto;padding:16px}
+  #admin{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+  #admin *{scrollbar-color:#d8ccb8 transparent}
+  /* Menu laterale */
+  .lato{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px;padding:22px 14px;border-right:1px solid var(--bordo);background:#f9f5ee}
+  .marchio{display:flex;align-items:center;gap:10px;padding:0 8px}
+  .marchio .logo{width:38px;height:38px;border-radius:11px;background:var(--primario);color:#fff;display:grid;place-items:center;flex:none}
+  .marchio .logo svg{width:22px;height:22px}
+  .marchio b{display:block;font-size:15px;letter-spacing:-.01em}
+  .marchio span{font-size:12.5px;color:var(--tenue)}
+  .schede{display:flex;flex-direction:column;gap:3px}
+  .schede button{display:flex;align-items:center;gap:11px;border:0;background:transparent;color:#4c463e;padding:10px 12px;border-radius:10px;text-align:left;font-weight:600}
+  .schede button svg{width:19px;height:19px;flex:none;color:#8a8073}
+  .schede button:hover{background:#f1e9dc}
+  .schede button.attiva{background:var(--card);color:var(--primario);box-shadow:var(--ombra)}
+  .schede button.attiva svg{color:var(--primario)}
+  .lato-piede{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+  .lato-piede #btnKiosk{display:flex;align-items:center;justify-content:center;gap:8px}
+  /* Contenuto */
+  .contenuto{padding:26px 32px 48px;max-width:1240px;width:100%;min-width:0}
+  .testata{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:22px}
+  .testata h1{font-size:26px;letter-spacing:-.02em;margin:0;font-weight:700}
+  .testata p{margin:4px 0 0;color:var(--tenue);font-size:14px}
+  .salvataggio{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;min-height:30px}
   .barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
-  .barra h1{font-size:20px;margin:0}
-  .schede{display:flex;gap:6px;flex-wrap:wrap}
-  .schede button.attiva{background:var(--primario);color:#fff;border-color:var(--primario)}
-  .card{background:var(--card);border:1px solid var(--bordo);border-radius:12px;padding:16px;margin-bottom:14px}
-  .card h2{font-size:16px;margin:0 0 12px}
+  .card,.pannello{background:var(--card);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:var(--ombra)}
+  .card h2,.pannello h2{font-size:15.5px;margin:0 0 14px;letter-spacing:-.01em}
+  .sez-testa{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .sez-testa h2{margin:0}
   .filtri{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
-  .kpi div{background:var(--card);border:1px solid var(--bordo);border-radius:12px;padding:12px 14px}
-  .kpi b{display:block;font-size:24px}
-  .kpi span{font-size:13px;color:var(--tenue)}
   .tabella{overflow-x:auto}
   table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--bordo);vertical-align:top}
-  th{font-size:12px;text-transform:uppercase;color:var(--tenue);font-weight:600;white-space:nowrap}
+  th,td{text-align:left;padding:10px;border-bottom:1px solid #f0e9de;vertical-align:top}
+  th{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--tenue);font-weight:700;white-space:nowrap;border-bottom-color:var(--bordo)}
+  tbody tr:hover td{background:#fbf7f1}
   td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-  .etichetta{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+  .etichetta{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
   .e-ok{background:var(--ok-bg);color:var(--ok)}
   .e-warn{background:var(--warn-bg);color:var(--warn)}
   .e-err{background:var(--err-bg);color:var(--err)}
   .e-info{background:var(--info-bg);color:var(--info)}
   .e-blu{background:var(--primario-chiaro);color:var(--primario)}
   .tenue{color:var(--tenue);font-size:13px}
-  .griglia-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}
-  .vuoto{color:var(--tenue);padding:16px;text-align:center}
-  .nota-legale{font-size:13px;color:var(--tenue);line-height:1.5}
+  .griglia-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+  .vuoto{color:var(--tenue);padding:18px;text-align:center}
+  .nota-legale{font-size:13px;color:var(--tenue);line-height:1.6;max-width:90ch}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--info-bg);padding:2px 6px;border-radius:6px}
+  a.link{color:var(--primario);text-decoration:none;font-weight:700}
+  a.link:hover{text-decoration:underline;text-underline-offset:3px}
+
+  /* Numeri principali: una fascia unica divisa in colonne */
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:var(--card);border-radius:16px;box-shadow:var(--ombra);margin-bottom:16px;overflow:hidden}
+  .kpi>div{padding:18px 20px;border-left:1px solid #f0e9de}
+  .kpi>div:first-child{border-left:0}
+  .kpi b{display:block;font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .kpi span{display:block;font-size:13px;color:var(--tenue);margin-top:2px}
+  .kpi .sotto{font-size:12.5px;margin-top:8px;color:var(--tenue)}
+  .kpi .sotto i{font-style:normal;font-weight:700;color:var(--testo)}
+  .kpi b.allarme{color:var(--err)}
+  .kpi b.tutto-ok{color:var(--ok)}
+
+  /* ---------- DASHBOARD (scheda Riepilogo) ---------- */
+  .periodi{display:inline-flex;background:#efe7da;border-radius:12px;padding:3px;gap:2px}
+  .periodi button{border:0;background:transparent;padding:7px 14px;border-radius:9px;color:#5b544a}
+  .periodi button:hover{background:#f7f1e7}
+  .periodi button.attiva{background:var(--card);color:var(--testo);box-shadow:0 1px 3px rgba(70,45,10,.12)}
+  .persone{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .persona{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#faf6ef}
+  .avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none;position:relative}
+  .persona .avatar::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#3aa76d;border:2px solid #faf6ef}
+  .persona b{display:block;font-size:14px}
+  .persona span{font-size:12.5px;color:var(--tenue);white-space:nowrap}
+  .persona .durata{margin-left:auto;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;color:var(--primario)}
+  .griglia-dash{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}
+  .griglia-dash>.pannello{margin-bottom:16px}
+  /* Grafico ore per giorno */
+  .grafico{display:flex;align-items:flex-end;justify-content:space-around;gap:4px;height:250px;padding-top:8px;border-bottom:1px solid var(--bordo);position:relative}
+  .grafico .linea{position:absolute;left:0;right:0;border-top:1px dashed #e6dccb;font-size:11px;color:var(--tenue)}
+  .grafico .linea span{position:absolute;right:0;top:-16px;background:var(--card);padding-left:4px}
+  .colonna{flex:1;max-width:72px;display:flex;flex-direction:column;justify-content:flex-end;height:100%;border-radius:6px 6px 0 0;position:relative;min-width:3px}
+  .colonna.festiva{background:linear-gradient(to top,#f5ebdb,transparent 85%)}
+  .colonna .barra-ore{display:flex;flex-direction:column;justify-content:flex-end;border-radius:6px 6px 2px 2px;overflow:hidden;transform-origin:bottom}
+  .grafico.anima .barra-ore{animation:cresci .7s cubic-bezier(.16,1,.3,1) both}
+  @keyframes cresci{from{transform:scaleY(.35);opacity:.5}}
+  @media (prefers-reduced-motion:reduce){.grafico.anima .barra-ore{animation:none}}
+  .barra-ore .giorno-ore{background:var(--primario)}
+  .barra-ore .notte-ore{background:var(--notte)}
+  .colonna:hover .giorno-ore{background:var(--primario-scuro)}
+  .assi{display:flex;justify-content:space-around;gap:4px;margin-top:6px}
+  .assi span{flex:1;max-width:72px;text-align:center;font-size:11px;color:var(--tenue);min-width:3px;overflow:hidden;white-space:nowrap}
+  .assi span.festiva{color:var(--err);font-weight:700}
+  .legenda{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:12.5px;color:var(--tenue)}
+  .legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  /* Avvisi "Da controllare" */
+  .avvisi{display:flex;flex-direction:column}
+  .avviso-riga{display:flex;gap:12px;align-items:flex-start;padding:11px 6px;border-bottom:1px solid #f0e9de;text-decoration:none;color:inherit;border-radius:8px}
+  .avviso-riga:last-child{border-bottom:0}
+  a.avviso-riga:hover{background:#faf6ef}
+  .avviso-riga .icona{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+  .avviso-riga .icona svg{width:16px;height:16px}
+  .avviso-riga b{display:block;font-size:13.5px}
+  .avviso-riga span{font-size:12.5px;color:var(--tenue)}
+  .tutto-ok-box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 10px;text-align:center;color:var(--tenue);font-size:13.5px}
+  .tutto-ok-box .icona{width:44px;height:44px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center}
+  /* Ore per persona */
+  .classifica{display:flex;flex-direction:column;gap:4px}
+  .riga-persona{display:grid;grid-template-columns:minmax(150px,220px) 1fr 130px;align-items:center;gap:14px;padding:7px 6px;border-radius:10px;text-decoration:none;color:inherit}
+  .riga-persona:hover{background:#faf6ef}
+  .riga-persona .chi{display:flex;align-items:center;gap:10px;min-width:0}
+  .riga-persona .chi .avatar{width:32px;height:32px;font-size:12px}
+  .riga-persona .chi b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .riga-persona .chi span{font-size:12px;color:var(--tenue)}
+  .traccia{height:10px;background:#f2ebdf;border-radius:99px;overflow:hidden;display:flex}
+  .traccia i{display:block;height:100%}
+  .riga-persona .ore{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .riga-persona .ore small{display:block;font-weight:500;font-size:11.5px;color:var(--tenue)}
+
+  @media (max-width:1000px){
+    .griglia-dash{grid-template-columns:1fr}
+  }
+  /* Tablet e telefono: il menu diventa una barra in alto */
+  @media (max-width:900px){
+    #admin{display:block}
+    .lato{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;align-items:center;gap:10px;padding:10px 12px;border-right:0;border-bottom:1px solid var(--bordo);overflow-x:auto}
+    .marchio div{display:none}
+    .schede{flex-direction:row}
+    .schede button{padding:8px 10px;white-space:nowrap}
+    .lato-piede{margin:0 0 0 auto;flex-direction:row;align-items:center}
+    .contenuto{padding:18px 14px 40px}
+    .riga-persona{grid-template-columns:minmax(120px,160px) 1fr 100px}
+  }
+  /* Su schermi stretti: solo icone, il nome compare sulla scheda aperta */
+  @media (max-width:900px){
+    .schede button:not(.attiva) span{display:none}
+    .lato-piede #btnKiosk span{display:none}
+  }
+  @media (max-width:480px){ .schede button span{display:none} }
 
   /* ---------- FINESTRA MODALE ---------- */
-  .modale{position:fixed;inset:0;background:rgba(10,20,30,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-  .modale .box{background:#fff;color:var(--testo);border-radius:14px;padding:20px;width:min(460px,100%);max-height:90vh;overflow:auto}
-  .modale h3{margin:0 0 14px}
-  .modale .corpo{display:flex;flex-direction:column;gap:10px}
-  .modale .azioni{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-  .modale .errore{color:var(--err);font-size:14px;min-height:18px}
+  .modale{position:fixed;inset:0;background:rgba(29,43,51,.45);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .modale .box{background:var(--card);color:var(--testo);border-radius:18px;padding:24px;width:min(470px,100%);max-height:90vh;overflow:auto;
+    box-shadow:0 24px 60px -20px rgba(29,43,51,.45)}
+  .modale h3{margin:0 0 16px;font-size:18px;letter-spacing:-.01em}
+  .modale .corpo{display:flex;flex-direction:column;gap:12px}
+  .modale .azioni{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  .modale .errore{color:var(--err);font-size:14px;font-weight:600;min-height:18px}
   /* ---------- FOGLIO ORE (modifica rapida) ---------- */
   .coppie{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .coppia{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border-radius:8px;padding:3px 5px}
-  input.ora{padding:4px 6px}
+  .coppia{display:inline-flex;align-items:center;gap:4px;background:#f6f0e6;border-radius:9px;padding:3px 5px}
+  input.ora{padding:4px 6px;border-radius:7px}
   button.x{padding:2px 8px;color:var(--err)}
-  tr.domenica td{background:#f7f8fa}
-  tr.domenica td:first-child{color:var(--err);font-weight:600}
+  tr.domenica td{background:#fbf6ee}
+  tr.domenica td:first-child{color:var(--err);font-weight:700}
   tfoot td{font-weight:700;border-top:2px solid var(--bordo)}
   button:disabled{opacity:.45;cursor:not-allowed}
-  a.link{color:var(--primario);text-decoration:none;font-weight:600}
   /* ---------- CALENDARIO CHIAMATE ---------- */
   .calendario{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;touch-action:none;user-select:none}
-  .calendario .intest{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--tenue);text-align:center}
-  .giorno{min-height:78px;border:1px solid var(--bordo);border-radius:10px;padding:6px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:3px;font-size:12px}
-  .giorno:hover{border-color:var(--primario)}
+  .calendario .intest{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--tenue);text-align:center;padding-bottom:2px}
+  .giorno{min-height:80px;border:1px solid #efe7da;border-radius:12px;padding:7px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:3px;font-size:12px;transition:background .12s,border-color .12s}
+  .giorno:hover{border-color:var(--sabbia-scuro)}
   .giorno .n{font-weight:700;font-size:15px}
   .giorno.festivo .n{color:var(--err)}
   .giorno.oggi{box-shadow:inset 0 0 0 2px var(--primario)}
-  .giorno.chiamato{background:var(--ok-bg);border-color:var(--ok)}
+  .giorno.chiamato{background:var(--ok-bg);border-color:#b9dcc3}
   .giorno.chiamato .stato{color:var(--ok);font-weight:700}
-  .giorno.anteprima-si{background:#c9ecd6;border-color:var(--ok)}
+  .giorno.anteprima-si{background:#cdeAd6;border-color:var(--ok)}
   .giorno.anteprima-no{background:var(--err-bg);border-color:var(--err)}
-  .giorno .avviso{color:var(--warn);font-weight:600}
-  .giorno .conNota{color:var(--primario);font-weight:600}
+  .giorno .avviso{color:var(--warn);font-weight:700}
+  .giorno .conNota{color:var(--primario);font-weight:700}
   .giorno.fuori{visibility:hidden}
   @media (max-width:600px){.giorno{min-height:56px;padding:4px;font-size:10px}}
-  .attesa-badge{padding:14px;border:2px dashed var(--primario);border-radius:10px;text-align:center;color:var(--primario);font-weight:600}
+  .attesa-badge{padding:14px;border:2px dashed var(--primario);border-radius:12px;text-align:center;color:var(--primario);font-weight:700}
 </style>
 </head>
 <body>
@@ -156,48 +278,79 @@
 
 <!-- ================== PANNELLO AMMINISTRAZIONE ================== -->
 <section id="admin" hidden>
-  <div class="barra">
-    <h1>Presenze personale <span id="statoSalvataggio" style="font-size:13px;font-weight:400"></span>
-      <button id="btnRiprova" class="piccolo" hidden>Riprova</button></h1>
-    <div class="schede" id="schede">
-      <button data-scheda="riepilogo" class="attiva">Riepilogo</button>
-      <button data-scheda="foglio">Foglio ore</button>
-      <button data-scheda="timbrature">Timbrature</button>
-      <button data-scheda="chiamate">Chiamate</button>
-      <button data-scheda="dipendenti">Dipendenti</button>
-      <button data-scheda="impostazioni">Impostazioni</button>
-      <button id="btnKiosk" class="primario">Torna al kiosk</button>
+  <!-- Menu laterale (su tablet e telefono diventa una barra in alto) -->
+  <aside class="lato">
+    <div class="marchio">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 15c2 0 2-1.5 4.5-1.5S10 15 12 15s2.5-1.5 4.5-1.5S19 15 21 15M3 19c2 0 2-1.5 4.5-1.5S10 19 12 19s2.5-1.5 4.5-1.5S19 19 21 19"/><circle cx="12" cy="7.5" r="3"/></svg></div>
+      <div><b>Hotel Rosanna</b><span>Presenze personale</span></div>
     </div>
+    <nav class="schede" id="schede">
+      <button data-scheda="riepilogo" class="attiva" title="Riepilogo" aria-label="Riepilogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span>Riepilogo</span></button>
+      <button data-scheda="foglio" title="Foglio ore" aria-label="Foglio ore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></svg><span>Foglio ore</span></button>
+      <button data-scheda="timbrature" title="Timbrature" aria-label="Timbrature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Timbrature</span></button>
+      <button data-scheda="chiamate" title="Chiamate" aria-label="Chiamate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3.5l1.5 4.5-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4.5 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg><span>Chiamate</span></button>
+      <button data-scheda="dipendenti" title="Dipendenti" aria-label="Dipendenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.2A5.5 5.5 0 0 1 20.5 19"/></svg><span>Dipendenti</span></button>
+      <button data-scheda="impostazioni" title="Impostazioni" aria-label="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Impostazioni</span></button>
+    </nav>
+    <div class="lato-piede">
+      <button id="btnKiosk" class="primario" title="Torna al kiosk" aria-label="Torna al kiosk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 17.5h2"/></svg><span>Torna al kiosk</span></button>
+    </div>
+  </aside>
+
+  <main class="contenuto">
+  <div class="testata">
+    <div><h1 id="titoloScheda">Riepilogo</h1><p id="sottotitoloScheda"></p></div>
+    <div class="salvataggio"><span id="statoSalvataggio"></span><button id="btnRiprova" class="piccolo" hidden>Riprova</button></div>
   </div>
 
-  <!-- RIEPILOGO -->
+  <!-- RIEPILOGO (dashboard) -->
   <div id="scheda-riepilogo">
-    <div class="card">
-      <div class="filtri">
-        <label>Dal <input type="date" id="rDal"></label>
-        <label>Al <input type="date" id="rAl"></label>
-        <label>Dipendente <select id="rDip"></select></label>
+    <section class="pannello">
+      <div class="sez-testa"><h2>In servizio adesso</h2><span class="tenue" id="nServizio"></span></div>
+      <div id="inServizio" class="persone"></div>
+    </section>
+
+    <div class="filtri" style="margin:6px 0 16px">
+      <div class="periodi" role="group" aria-label="Periodo">
         <button data-periodo="oggi">Oggi</button>
-        <button data-periodo="settimana">Questa settimana</button>
-        <button data-periodo="mese">Questo mese</button>
-        <label>Formato <select id="rFormato"><option value="pdf">PDF</option><option value="csv">CSV (Excel)</option></select></label>
-        <button id="btnCsvRiepilogo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg> Esporta
-        </button>
+        <button data-periodo="settimana" class="attiva">Settimana</button>
+        <button data-periodo="mese">Mese</button>
       </div>
+      <label>Dal <input type="date" id="rDal"></label>
+      <label>Al <input type="date" id="rAl"></label>
+      <label>Dipendente <select id="rDip"></select></label>
+      <span style="flex:1"></span>
+      <label>Formato <select id="rFormato"><option value="pdf">PDF</option><option value="csv">CSV (Excel)</option></select></label>
+      <button id="btnCsvRiepilogo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg> Esporta
+      </button>
     </div>
+
     <div class="kpi" id="kpi"></div>
-    <div class="card">
-      <h2>In servizio adesso</h2>
-      <div id="inServizio"></div>
+
+    <div class="griglia-dash">
+      <section class="pannello">
+        <div class="sez-testa"><h2>Ore per giorno</h2><span class="tenue" id="graficoNota"></span></div>
+        <div id="grafico"></div>
+      </section>
+      <section class="pannello">
+        <div class="sez-testa"><h2>Da controllare</h2><span class="tenue" id="nAvvisi"></span></div>
+        <div id="avvisi" class="avvisi"></div>
+      </section>
     </div>
-    <div class="card">
-      <h2>Giornate</h2>
+
+    <section class="pannello">
+      <div class="sez-testa"><h2>Ore per persona</h2><span class="tenue">Tocca un nome per aprire il foglio ore</span></div>
+      <div id="perPersona" class="classifica"></div>
+    </section>
+
+    <section class="pannello">
+      <h2>Giornate nel dettaglio</h2>
       <div class="tabella"><table>
         <thead><tr><th>Data</th><th>Dipendente</th><th>Entrate / uscite</th><th>Ore</th><th>Pause</th><th>Esito pausa</th><th>Note</th></tr></thead>
         <tbody id="tabGiornate"></tbody>
       </table></div>
-    </div>
+    </section>
   </div>
 
   <!-- FOGLIO ORE MENSILE (per buste paga) -->
@@ -314,7 +467,7 @@
   <div id="scheda-dipendenti" hidden>
     <div class="card">
       <div class="barra" style="margin:0">
-        <h2 style="margin:0">Dipendenti</h2>
+        <span class="tenue">Crea, modifica, disattiva o elimina. I dipendenti a chiamata compaiono anche nella scheda Chiamate.</span>
         <button id="btnNuovoDip" class="primario">+ Nuovo dipendente</button>
       </div>
     </div>
@@ -377,6 +530,7 @@
         (dipendenti e timbrature dal 1° gennaio dell'anno scorso).</p>
     </div>
   </div>
+  </main>
 </section>
 
 <!-- ======================= MODALE ======================= -->
@@ -1115,7 +1269,14 @@ setInterval(() => {
 }, 15000);
 
 // Schede del pannello
+const TITOLI = {
+  riepilogo: 'Riepilogo', foglio: 'Foglio ore', timbrature: 'Timbrature',
+  chiamate: 'Chiamate', dipendenti: 'Dipendenti', impostazioni: 'Impostazioni'
+};
 function vaiScheda(nome) {
+  document.getElementById('titoloScheda').textContent = TITOLI[nome];
+  const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('sottotitoloScheda').textContent = oggi[0].toUpperCase() + oggi.slice(1);
   document.querySelectorAll('#schede [data-scheda]').forEach(x => x.classList.toggle('attiva', x.dataset.scheda === nome));
   ['riepilogo', 'foglio', 'timbrature', 'chiamate', 'dipendenti', 'impostazioni'].forEach(n =>
     document.getElementById('scheda-' + n).hidden = n !== nome);
@@ -1134,10 +1295,15 @@ function impostaPeriodo(dalId, alId, periodo) {
   document.getElementById(dalId).value = dataISO(dal.getTime());
   document.getElementById(alId).value = dataISO(oggi.getTime());
 }
+// Pulsanti Oggi / Settimana / Mese (quello scelto resta evidenziato)
+function evidenziaPeriodo(p) {
+  document.querySelectorAll('[data-periodo]').forEach(x => x.classList.toggle('attiva', x.dataset.periodo === p));
+}
 document.querySelectorAll('[data-periodo]').forEach(b => b.onclick = () => {
-  impostaPeriodo('rDal', 'rAl', b.dataset.periodo); renderRiepilogo();
+  impostaPeriodo('rDal', 'rAl', b.dataset.periodo); evidenziaPeriodo(b.dataset.periodo); renderRiepilogo(true);
 });
-['rDal', 'rAl', 'rDip'].forEach(id => document.getElementById(id).onchange = renderRiepilogo);
+['rDal', 'rAl'].forEach(id => document.getElementById(id).onchange = () => { evidenziaPeriodo(''); renderRiepilogo(true); });
+document.getElementById('rDip').onchange = () => renderRiepilogo(true);
 
 function riempiSelectDip(id) {
   const sel = document.getElementById(id), prima = sel.value;
@@ -1162,27 +1328,141 @@ function descriviSessioni(g) {
     }).join(' · ');
 }
 
+/* ---------- Elementi grafici della dashboard ---------- */
+// Colore dell'avatar: sempre lo stesso per la stessa persona
+const TINTE = [['#dcecef', '#0b5d72'], ['#f3e2cc', '#83501a'], ['#e3ecdc', '#3d6b2c'], ['#efdfe3', '#86404f'], ['#e2e3f1', '#45488a'], ['#f4e8c8', '#7a5b0c']];
+function avatar(id) {
+  const nome = nomeDip(id);
+  const iniziali = nome.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const [sfondo, testo] = TINTE[h % TINTE.length];
+  return `<span class="avatar" style="background:${sfondo};color:${testo}">${esc(iniziali || '?')}</span>`;
+}
+const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICONA_AVVISO = SVG('<path d="M12 9v4m0 3.5v.01M10.3 4.2 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/>');
+const ICONA_PAUSA = SVG('<path d="M6 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM17 9.5h1.5a2.5 2.5 0 0 1 0 5H17M9 3v2M12 3v2"/>');
+const ICONA_BADGE = SVG('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h4M7 14h7"/>');
+const ICONA_TELEFONO = SVG('<path d="M5 4h3.5l1.5 4.5-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4.5 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/>');
+const ICONA_OK = SVG('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
+
+// Grafico a colonne: ore conteggiate per giorno, la parte notturna più scura
+let ultimoGrafico = '';
+function disegnaGrafico(gg, dal, al) {
+  let giorni = giorniTra(dal, al), nota = '';
+  if (giorni.length === 1) { // un giorno solo: mostriamo la settimana che finisce quel giorno
+    const d = new Date(al + 'T12:00'); d.setDate(d.getDate() - 6);
+    giorni = giorniTra(dataISO(d.getTime()), al); nota = 'ultimi 7 giorni';
+  }
+  if (giorni.length > 62) { giorni = giorni.slice(-62); nota = 'ultimi 62 giorni del periodo'; }
+  const dati = giorni.map(data => {
+    const delGiorno = gg.filter(g => g.data === data);
+    return { data, min: delGiorno.reduce((s, g) => s + g.pagatoMin, 0), notte: delGiorno.reduce((s, g) => s + g.notteMin, 0),
+             festa: !!nomeFesta(data, S()) || new Date(data + 'T12:00').getDay() === 0 };
+  });
+  const max = Math.max(60, ...dati.map(x => x.min));
+  const passo = [60, 120, 240, 480, 960, 1920, 3840].find(x => max / x <= 4) || 7680; // linee guida in ore tonde
+  const tetto = Math.ceil(max / passo) * passo;
+  const linee = Array.from({ length: tetto / passo }, (_, i) => (i + 1) * passo)
+    .map(v => `<div class="linea" style="bottom:${v / tetto * 100}%"><span>${v / 60}h</span></div>`).join('');
+  const etichettaOgni = Math.ceil(dati.length / 16);
+  const chiave = dal + al + val('rDip');
+  const anima = chiave !== ultimoGrafico; ultimoGrafico = chiave;
+  document.getElementById('graficoNota').textContent = nota;
+  document.getElementById('grafico').innerHTML = `
+    <div class="grafico${anima ? ' anima' : ''}">${linee}${dati.map(x => `
+      <div class="colonna${x.festa ? ' festiva' : ''}" title="${fmtData(x.data)}: ${fmtHM(x.min)}${x.notte ? ' (notturne ' + fmtHM(x.notte) + ')' : ''}">
+        <div class="barra-ore" style="height:${x.min / tetto * 100}%">
+          <i class="giorno-ore" style="flex:${x.min - x.notte}"></i><i class="notte-ore" style="flex:${x.notte}"></i>
+        </div></div>`).join('')}
+    </div>
+    <div class="assi">${dati.map((x, i) => `<span class="${x.festa ? 'festiva' : ''}">${i % etichettaOgni ? '' : Number(x.data.slice(8))}</span>`).join('')}</div>
+    <div class="legenda"><span><i style="background:var(--primario)"></i>Ore diurne</span><span><i style="background:var(--notte)"></i>Notturne (${esc(S().notteInizio)}–${esc(S().notteFine)})</span>
+      <span><i style="background:#f0e2cb"></i>Domenica o festivo</span></div>`;
+}
+
+// Elenco delle cose da sistemare nel periodo
+function elencoAvvisi(gg, dal, al) {
+  const out = [];
+  const mese = data => data.slice(0, 7);
+  gg.filter(g => g.anomalie.length).forEach(g => out.push({ ord: g.data, colore: 'err', icona: ICONA_AVVISO,
+    titolo: `${nomeDip(g.dipId)} · ${fmtData(g.data)}`, testo: g.anomalie.join(' · '),
+    azione: `apriFoglio('${g.dipId}','${mese(g.data)}')` }));
+  gg.filter(g => ['Pausa mancante', 'Pausa troppo breve'].includes(g.esito.testo)).forEach(g => out.push({ ord: g.data, colore: 'warn', icona: ICONA_PAUSA,
+    titolo: `${nomeDip(g.dipId)} · ${fmtData(g.data)}`, testo: `${g.esito.testo} (${fmtHM(g.pagatoMin)} lavorate)`,
+    azione: `apriFoglio('${g.dipId}','${mese(g.data)}')` }));
+  db.sconosciuti.filter(x => { const d = dataISO(x.ts); return d >= dal && d <= al; }).forEach(x => out.push({ ord: dataISO(x.ts), colore: 'info', icona: ICONA_BADGE,
+    titolo: 'Badge non riconosciuto', testo: `${x.codice} · ${fmtData(dataISO(x.ts))} alle ${fmtOra(x.ts)}`,
+    azione: `nuovoDipendente('${esc(x.codice)}')` }));
+  const oggi = dataISO(Date.now());
+  db.chiamate.filter(c => c.data >= dal && c.data <= al && c.data < oggi && (!val('rDip') || c.dipId === val('rDip'))
+    && !calcolaGiornate(db.timbrature.filter(t => t.dipId === c.dipId), S()).some(g => g.data === c.data))
+    .forEach(c => out.push({ ord: c.data, colore: 'warn', icona: ICONA_TELEFONO,
+      titolo: `${nomeDip(c.dipId)} · ${fmtData(c.data)}`, testo: 'Chiamato ma senza timbrature',
+      azione: `vaiChiamate('${c.dipId}','${mese(c.data)}')` }));
+  return out.sort((a, b) => b.ord.localeCompare(a.ord));
+}
+window.vaiChiamate = (dipId, mese) => {
+  vaiScheda('chiamate');
+  document.getElementById('cMese').value = mese;
+  document.getElementById('cDip').value = dipId;
+  renderChiamate();
+};
+
 function renderRiepilogo() {
   const gg = giornateFiltrate();
-  const tt = totali(gg), totMin = tt.min;
-  const mancanti = gg.filter(g => g.esito.testo === 'Pausa mancante' || g.esito.testo === 'Pausa troppo breve').length;
-  const anomalie = gg.filter(g => g.anomalie.length).length;
+  const dal = val('rDal') || dataISO(Date.now()), al = val('rAl') || dataISO(Date.now());
+  const tt = totali(gg);
+  const persone = new Set(gg.filter(g => g.lavoratoMin > 0).map(g => g.dipId)).size;
+  const avvisi = elencoAvvisi(gg, dal, al);
 
-  document.getElementById('kpi').innerHTML = `
-    <div><b>${fmtHM(totMin)}</b><span>Ore nel periodo · di cui notturne ${fmtHM(tt.notte)} · festive ${fmtHM(tt.festa)}</span></div>
-    <div><b>${gg.length}</b><span>Giornate</span></div>
-    <div><b style="color:${mancanti ? 'var(--err)' : 'inherit'}">${mancanti}</b><span>Pause mancanti o troppo brevi</span></div>
-    <div><b style="color:${anomalie ? 'var(--err)' : 'inherit'}">${anomalie}</b><span>Giornate da verificare</span></div>`;
-
-  const inServ = calcolaGiornate(db.timbrature, S()).filter(g => g.inCorso);
+  // ---- Chi è in servizio adesso ----
+  const inServ = calcolaGiornate(db.timbrature, S()).filter(g => g.inCorso)
+    .map(g => ({ g, ent: g.sessioni.find(se => se.inCorso).in.ts })).sort((a, b) => a.ent - b.ent);
+  document.getElementById('nServizio').textContent = inServ.length ? (inServ.length === 1 ? '1 persona' : `${inServ.length} persone`) : '';
   document.getElementById('inServizio').innerHTML = inServ.length
-    ? inServ.map(g => {
-        const ent = g.sessioni.find(se => se.inCorso).in.ts;
-        return `<span class="etichetta e-blu" style="margin:0 6px 6px 0">${esc(nomeDip(g.dipId))} · dalle ${fmtOra(ent)}</span>`;
-      }).join('')
-    : '<div class="tenue">Nessuno in servizio.</div>';
+    ? inServ.map(({ g, ent }) => `<div class="persona">${avatar(g.dipId)}
+        <div><b>${esc(nomeDip(g.dipId))}</b><span>${esc(dipendente(g.dipId)?.reparto || '')}${dipendente(g.dipId)?.reparto ? ' · ' : ''}dalle ${fmtOra(ent)}</span></div>
+        <span class="durata" title="Tempo dall'entrata">${fmtHM((Date.now() - ent) / MIN)}</span></div>`).join('')
+    : '<div class="tenue" style="padding:4px 2px">Nessuno in servizio in questo momento.</div>';
 
-  document.getElementById('tabGiornate').innerHTML = gg.length ? gg.map(g => {
+  // ---- Numeri principali ----
+  document.getElementById('kpi').innerHTML = `
+    <div><b>${fmtHM(tt.min)}</b><span>Ore conteggiate</span>
+      <div class="sotto">notturne <i>${fmtHM(tt.notte)}</i> · festive <i>${fmtHM(tt.festa)}</i></div></div>
+    <div><b>${tt.giorni}</b><span>${tt.giorni === 1 ? 'Giornata lavorata' : 'Giornate lavorate'}</span></div>
+    <div><b>${persone}</b><span>${persone === 1 ? 'Persona al lavoro' : 'Persone al lavoro'}</span></div>
+    <div><b class="${avvisi.length ? 'allarme' : 'tutto-ok'}">${avvisi.length}</b><span>Da controllare</span>
+      <div class="sotto">pause <i>${tt.mancanti}</i> · da verificare <i>${tt.verificare}</i></div></div>`;
+
+  disegnaGrafico(gg, dal < al ? dal : al, dal < al ? al : dal);
+
+  // ---- Da controllare ----
+  const MAX_AVVISI = 6;
+  document.getElementById('nAvvisi').textContent = avvisi.length > MAX_AVVISI ? `${MAX_AVVISI} di ${avvisi.length}` : '';
+  document.getElementById('avvisi').innerHTML = avvisi.length
+    ? avvisi.slice(0, MAX_AVVISI).map(a => `<a href="#" class="avviso-riga" onclick="${a.azione};return false">
+        <span class="icona" style="background:var(--${a.colore}-bg);color:var(--${a.colore})">${a.icona}</span>
+        <div><b>${esc(a.titolo)}</b><span>${esc(a.testo)}</span></div></a>`).join('')
+      + (avvisi.length > MAX_AVVISI ? `<p class="tenue" style="margin:10px 6px 0">Gli altri sono nell'elenco "Giornate nel dettaglio" qui sotto.</p>` : '')
+    : `<div class="tutto-ok-box"><span class="icona">${ICONA_OK}</span><b style="color:var(--testo)">Tutto in ordine</b>Nessuna pausa mancante né timbratura da sistemare nel periodo.</div>`;
+
+  // ---- Ore per persona ----
+  const perDip = {};
+  gg.forEach(g => { const x = perDip[g.dipId] ||= { min: 0, notte: 0, festa: 0, giorni: 0 };
+    x.min += g.pagatoMin; x.notte += g.notteMin; x.festa += g.festaMin; if (g.lavoratoMin > 0) x.giorni++; });
+  const classifica = Object.entries(perDip).filter(([, x]) => x.min > 0).sort((a, b) => b[1].min - a[1].min);
+  const maxMin = Math.max(1, ...classifica.map(([, x]) => x.min));
+  document.getElementById('perPersona').innerHTML = classifica.length ? classifica.map(([id, x]) => `
+    <a href="#" class="riga-persona" onclick="apriFoglio('${id}','${al.slice(0, 7)}');return false">
+      <div class="chi">${avatar(id)}<div style="min-width:0"><b>${esc(nomeDip(id))}</b><span>${x.giorni === 1 ? '1 giorno' : x.giorni + ' giorni'}${dipendente(id)?.reparto ? ' · ' + esc(dipendente(id).reparto) : ''}</span></div></div>
+      <div class="traccia" style="width:${Math.max(4, x.min / maxMin * 100)}%" title="Diurne ${fmtHM(x.min - x.notte)} · notturne ${fmtHM(x.notte)}">
+        <i style="flex:${x.min - x.notte};background:var(--primario)"></i><i style="flex:${x.notte};background:var(--notte)"></i></div>
+      <div class="ore">${fmtHM(x.min)}${x.notte || x.festa ? `<small>${[x.notte ? 'nott. ' + fmtHM(x.notte) : '', x.festa ? 'fest. ' + fmtHM(x.festa) : ''].filter(Boolean).join(' · ')}</small>` : ''}</div>
+    </a>`).join('')
+    : '<p class="vuoto">Nessuna ora nel periodo selezionato.</p>';
+
+  // ---- Tabella di dettaglio ----
+  document.getElementById('tabGiornate').innerHTML = gg.length ? [...gg].sort((a, b) => b.data.localeCompare(a.data) || nomeDip(a.dipId).localeCompare(nomeDip(b.dipId))).map(g => {
     const pause = g.pause.length
       ? g.pause.map(p => p.tipo === 'pausa'
           ? `Pausa ${fmtDurata(p.min)} <span class="tenue">(${fmtOra(p.dalle)}–${fmtOra(p.alle)})</span>`
@@ -1617,10 +1897,11 @@ function renderFoglio() {
   document.getElementById('xDipMese').disabled = document.getElementById('xDipAnno').disabled = !dipId;
 
   document.getElementById('fKpi').innerHTML = `
-    <div><b>${fmtHM(t.min)}</b><span>Ore nel mese · di cui notturne ${fmtHM(t.notte)} · festive ${fmtHM(t.festa)}</span></div>
+    <div><b>${fmtHM(t.min)}</b><span>Ore nel mese</span>
+      <div class="sotto">notturne <i>${fmtHM(t.notte)}</i> · festive <i>${fmtHM(t.festa)}</i></div></div>
     <div><b>${t.giorni}</b><span>${dipId ? 'Giorni lavorati' : 'Giornate lavorate (tutti)'}</span></div>
-    <div><b style="color:${t.mancanti ? 'var(--err)' : 'inherit'}">${t.mancanti}</b><span>Pause mancanti o brevi</span></div>
-    <div><b style="color:${t.verificare ? 'var(--err)' : 'inherit'}">${t.verificare}</b><span>Giornate da verificare</span></div>`;
+    <div><b class="${t.mancanti ? 'allarme' : ''}">${t.mancanti}</b><span>Pause mancanti o brevi</span></div>
+    <div><b class="${t.verificare ? 'allarme' : ''}">${t.verificare}</b><span>Giornate da verificare</span></div>`;
 
   const box = document.getElementById('fContenuto');
 
@@ -2104,6 +2385,7 @@ document.getElementById('fMese').value = dataISO(Date.now()).slice(0, 7);
 document.getElementById('cMese').value = dataISO(Date.now()).slice(0, 7);
 document.getElementById('nData').value = dataISO(Date.now());
 impostaPeriodo('rDal', 'rAl', 'settimana');
+vaiScheda('riepilogo');
 impostaPeriodo('tDal', 'tAl', 'settimana');
 aggiornaOrologio(); setInterval(aggiornaOrologio, 1000);
 setInterval(() => { if (vista === 'kiosk') aggiornaPiedeKiosk(); }, 60000);
