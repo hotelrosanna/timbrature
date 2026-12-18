@@ -143,13 +143,15 @@
   .periodi button{border:0;background:transparent;padding:7px 14px;border-radius:9px;color:#5b544a}
   .periodi button:hover{background:#f7f1e7}
   .periodi button.attiva{background:var(--card);color:var(--testo);box-shadow:0 1px 3px rgba(70,45,10,.12)}
-  .persone{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .persone{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
   .persona{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#faf6ef}
   .avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none;position:relative}
   .persona .avatar::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#3aa76d;border:2px solid #faf6ef}
-  .persona b{display:block;font-size:14px}
-  .persona span{font-size:12.5px;color:var(--tenue);white-space:nowrap}
-  .persona .durata{margin-left:auto;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;color:var(--primario)}
+  .persona .testo{flex:1;min-width:0}
+  .persona b,.persona .testo span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .persona b{font-size:14px}
+  .persona span{font-size:12.5px;color:var(--tenue)}
+  .persona .durata{flex:none;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;color:var(--primario)}
   .griglia-dash{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}
   .griglia-dash>.pannello{margin-bottom:16px}
   /* Grafico ore per giorno */
@@ -172,9 +174,15 @@
   .legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
   /* Avvisi "Da controllare" */
   .avvisi{display:flex;flex-direction:column}
-  .avviso-riga{display:flex;gap:12px;align-items:flex-start;padding:11px 6px;border-bottom:1px solid #f0e9de;text-decoration:none;color:inherit;border-radius:8px}
+  .avviso-riga{display:flex;align-items:center;gap:4px;border-bottom:1px solid #f0e9de}
   .avviso-riga:last-child{border-bottom:0}
-  a.avviso-riga:hover{background:#faf6ef}
+  .avviso-apri{flex:1;min-width:0;display:flex;gap:12px;align-items:flex-start;padding:11px 6px;text-decoration:none;color:inherit;border-radius:8px}
+  .avviso-apri:hover{background:#faf6ef}
+  .avviso-riga .chiudi{flex:none;width:32px;height:32px;padding:0;border:0;background:transparent;color:#9a9185;border-radius:8px;display:grid;place-items:center}
+  .avviso-riga .chiudi:hover{background:#f1e9dc;color:var(--testo)}
+  .avviso-riga .chiudi svg{width:15px;height:15px}
+  .ripristina{border:0;background:transparent;padding:10px 6px 0;color:var(--primario);font-size:12.5px;align-self:flex-start}
+  .ripristina:hover{background:transparent;text-decoration:underline;text-underline-offset:3px}
   .avviso-riga .icona{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
   .avviso-riga .icona svg{width:16px;height:16px}
   .avviso-riga b{display:block;font-size:13.5px}
@@ -213,7 +221,7 @@
     .schede button:not(.attiva) span{display:none}
     .lato-piede #btnKiosk span{display:none}
   }
-  @media (max-width:480px){ .schede button span{display:none} }
+  @media (max-width:480px){ .schede button span{display:none} .marchio{display:none} .lato{gap:4px} }
 
   /* ---------- FINESTRA MODALE ---------- */
   .modale{position:fixed;inset:0;background:rgba(29,43,51,.45);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
@@ -1384,23 +1392,47 @@ function disegnaGrafico(gg, dal, al) {
 function elencoAvvisi(gg, dal, al) {
   const out = [];
   const mese = data => data.slice(0, 7);
-  gg.filter(g => g.anomalie.length).forEach(g => out.push({ ord: g.data, colore: 'err', icona: ICONA_AVVISO,
+  gg.filter(g => g.anomalie.length).forEach(g => out.push({ chiave: `a|${g.dipId}|${g.data}|${g.anomalie.join('|')}`, ord: g.data, colore: 'err', icona: ICONA_AVVISO,
     titolo: `${nomeDip(g.dipId)} · ${fmtData(g.data)}`, testo: g.anomalie.join(' · '),
     azione: `apriFoglio('${g.dipId}','${mese(g.data)}')` }));
-  gg.filter(g => ['Pausa mancante', 'Pausa troppo breve'].includes(g.esito.testo)).forEach(g => out.push({ ord: g.data, colore: 'warn', icona: ICONA_PAUSA,
+  gg.filter(g => ['Pausa mancante', 'Pausa troppo breve'].includes(g.esito.testo)).forEach(g => out.push({ chiave: `p|${g.dipId}|${g.data}`, ord: g.data, colore: 'warn', icona: ICONA_PAUSA,
     titolo: `${nomeDip(g.dipId)} · ${fmtData(g.data)}`, testo: `${g.esito.testo} (${fmtHM(g.pagatoMin)} lavorate)`,
     azione: `apriFoglio('${g.dipId}','${mese(g.data)}')` }));
-  db.sconosciuti.filter(x => { const d = dataISO(x.ts); return d >= dal && d <= al; }).forEach(x => out.push({ ord: dataISO(x.ts), colore: 'info', icona: ICONA_BADGE,
+  db.sconosciuti.filter(x => { const d = dataISO(x.ts); return d >= dal && d <= al; }).forEach(x => out.push({ badgeId: x.id, chiave: `b|${x.id}`, ord: dataISO(x.ts), colore: 'info', icona: ICONA_BADGE,
     titolo: 'Badge non riconosciuto', testo: `${x.codice} · ${fmtData(dataISO(x.ts))} alle ${fmtOra(x.ts)}`,
     azione: `nuovoDipendente('${esc(x.codice)}')` }));
   const oggi = dataISO(Date.now());
   db.chiamate.filter(c => c.data >= dal && c.data <= al && c.data < oggi && (!val('rDip') || c.dipId === val('rDip'))
     && !calcolaGiornate(db.timbrature.filter(t => t.dipId === c.dipId), S()).some(g => g.data === c.data))
-    .forEach(c => out.push({ ord: c.data, colore: 'warn', icona: ICONA_TELEFONO,
+    .forEach(c => out.push({ chiave: `c|${c.dipId}|${c.data}`, ord: c.data, colore: 'warn', icona: ICONA_TELEFONO,
       titolo: `${nomeDip(c.dipId)} · ${fmtData(c.data)}`, testo: 'Chiamato ma senza timbrature',
       azione: `vaiChiamate('${c.dipId}','${mese(c.data)}')` }));
   return out.sort((a, b) => b.ord.localeCompare(a.ord));
 }
+
+/* Avvisi nascosti con la X: salvati nelle impostazioni (database),
+   così restano nascosti su tutti i dispositivi. Se la giornata viene
+   corretta e il problema cambia, l'avviso nuovo ricompare. */
+const nascosti = () => new Set(S().avvisiNascosti || []);
+let ultimiAvvisi = [], ultimiAvvisiTutti = [];
+window.nascondiAvviso = chiave => {
+  const a = ultimiAvvisi.find(x => x.chiave === chiave);
+  if (!a) return;
+  if (a.badgeId) db.sconosciuti = db.sconosciuti.filter(x => x.id !== a.badgeId); // il badge sconosciuto si toglie dall'elenco
+  else {
+    const limite = dataISO(Date.now() - 400 * 86400000); // le chiavi più vecchie di ~13 mesi non servono più
+    S().avvisiNascosti = [...(S().avvisiNascosti || []).filter(k => (k.split('|')[2] || '9') >= limite), chiave];
+  }
+  registraLog('Avviso nascosto', `${a.titolo}: ${a.testo}`);
+  salva(); renderRiepilogo();
+};
+window.ripristinaAvvisi = () => {
+  const nas = nascosti();
+  const n = ultimiAvvisiTutti.filter(a => nas.has(a.chiave)).length;
+  S().avvisiNascosti = (S().avvisiNascosti || []).filter(k => !ultimiAvvisiTutti.some(a => a.chiave === k));
+  registraLog('Avvisi ripristinati', `${n} nel periodo`);
+  salva(); renderRiepilogo();
+};
 window.vaiChiamate = (dipId, mese) => {
   vaiScheda('chiamate');
   document.getElementById('cMese').value = mese;
@@ -1413,7 +1445,11 @@ function renderRiepilogo() {
   const dal = val('rDal') || dataISO(Date.now()), al = val('rAl') || dataISO(Date.now());
   const tt = totali(gg);
   const persone = new Set(gg.filter(g => g.lavoratoMin > 0).map(g => g.dipId)).size;
-  const avvisi = elencoAvvisi(gg, dal, al);
+  const tuttiAvvisi = elencoAvvisi(gg, dal, al), nas = nascosti();
+  const avvisi = tuttiAvvisi.filter(a => !nas.has(a.chiave));
+  const nNascosti = tuttiAvvisi.length - avvisi.length;
+  ultimiAvvisi = avvisi; ultimiAvvisiTutti = tuttiAvvisi;
+  const contaTipo = t => avvisi.filter(a => a.chiave[0] === t).length;
 
   // ---- Chi è in servizio adesso ----
   const inServ = calcolaGiornate(db.timbrature, S()).filter(g => g.inCorso)
@@ -1421,7 +1457,7 @@ function renderRiepilogo() {
   document.getElementById('nServizio').textContent = inServ.length ? (inServ.length === 1 ? '1 persona' : `${inServ.length} persone`) : '';
   document.getElementById('inServizio').innerHTML = inServ.length
     ? inServ.map(({ g, ent }) => `<div class="persona">${avatar(g.dipId)}
-        <div><b>${esc(nomeDip(g.dipId))}</b><span>${esc(dipendente(g.dipId)?.reparto || '')}${dipendente(g.dipId)?.reparto ? ' · ' : ''}dalle ${fmtOra(ent)}</span></div>
+        <div class="testo"><b>${esc(nomeDip(g.dipId))}</b><span>${esc(dipendente(g.dipId)?.reparto || '')}${dipendente(g.dipId)?.reparto ? ' · ' : ''}dalle ${fmtOra(ent)}</span></div>
         <span class="durata" title="Tempo dall'entrata">${fmtHM((Date.now() - ent) / MIN)}</span></div>`).join('')
     : '<div class="tenue" style="padding:4px 2px">Nessuno in servizio in questo momento.</div>';
 
@@ -1432,7 +1468,7 @@ function renderRiepilogo() {
     <div><b>${tt.giorni}</b><span>${tt.giorni === 1 ? 'Giornata lavorata' : 'Giornate lavorate'}</span></div>
     <div><b>${persone}</b><span>${persone === 1 ? 'Persona al lavoro' : 'Persone al lavoro'}</span></div>
     <div><b class="${avvisi.length ? 'allarme' : 'tutto-ok'}">${avvisi.length}</b><span>Da controllare</span>
-      <div class="sotto">pause <i>${tt.mancanti}</i> · da verificare <i>${tt.verificare}</i></div></div>`;
+      <div class="sotto">pause <i>${contaTipo('p')}</i> · da verificare <i>${contaTipo('a')}</i></div></div>`;
 
   disegnaGrafico(gg, dal < al ? dal : al, dal < al ? al : dal);
 
@@ -1440,11 +1476,16 @@ function renderRiepilogo() {
   const MAX_AVVISI = 6;
   document.getElementById('nAvvisi').textContent = avvisi.length > MAX_AVVISI ? `${MAX_AVVISI} di ${avvisi.length}` : '';
   document.getElementById('avvisi').innerHTML = avvisi.length
-    ? avvisi.slice(0, MAX_AVVISI).map(a => `<a href="#" class="avviso-riga" onclick="${a.azione};return false">
-        <span class="icona" style="background:var(--${a.colore}-bg);color:var(--${a.colore})">${a.icona}</span>
-        <div><b>${esc(a.titolo)}</b><span>${esc(a.testo)}</span></div></a>`).join('')
+    ? avvisi.slice(0, MAX_AVVISI).map((a, i) => `<div class="avviso-riga">
+        <a href="#" class="avviso-apri" onclick="${a.azione};return false">
+          <span class="icona" style="background:var(--${a.colore}-bg);color:var(--${a.colore})">${a.icona}</span>
+          <div><b>${esc(a.titolo)}</b><span>${esc(a.testo)}</span></div></a>
+        <button class="chiudi" title="Togli questo avviso" aria-label="Togli questo avviso" onclick="nascondiAvviso(ultimiAvvisi[${i}].chiave)">${SVG('<path d="M6 6l12 12M18 6 6 18"/>')}</button>
+      </div>`).join('')
       + (avvisi.length > MAX_AVVISI ? `<p class="tenue" style="margin:10px 6px 0">Gli altri sono nell'elenco "Giornate nel dettaglio" qui sotto.</p>` : '')
     : `<div class="tutto-ok-box"><span class="icona">${ICONA_OK}</span><b style="color:var(--testo)">Tutto in ordine</b>Nessuna pausa mancante né timbratura da sistemare nel periodo.</div>`;
+  if (nNascosti) document.getElementById('avvisi').insertAdjacentHTML('beforeend',
+    `<button class="ripristina" onclick="ripristinaAvvisi()">Mostra di nuovo ${nNascosti === 1 ? '1 avviso nascosto' : nNascosti + ' avvisi nascosti'}</button>`);
 
   // ---- Ore per persona ----
   const perDip = {};
