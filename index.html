@@ -1379,12 +1379,32 @@ async function eAmministratore() {
   return !error && data.length > 0;
 }
 
+/* Per restare nel pannello dopo aver ricaricato la pagina: si ricorda, solo in
+   QUESTA scheda del browser, che il pannello era aperto e su quale sezione.
+   Vale finché non scade il tempo di inattività (vedi limiteInattivita). */
+const CHIAVE_PANNELLO = 'rosanna_pannello';
+// 3 minuti senza attività sul tablet kiosk, 30 minuti su un PC
+const limiteInattivita = () => (tokenKiosk() ? 3 : 30) * 60000;
+let schedaAttuale = 'riepilogo';
+function ricordaPannello() {
+  if (vista !== 'admin') return;
+  try { sessionStorage.setItem(CHIAVE_PANNELLO, JSON.stringify({ scheda: schedaAttuale, ts: ultimaAttivita })); } catch (e) {}
+}
+function dimenticaPannello() { try { sessionStorage.removeItem(CHIAVE_PANNELLO); } catch (e) {} }
+function pannelloDaRiaprire() {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(CHIAVE_PANNELLO));
+    return p && Date.now() - p.ts < limiteInattivita() ? p : null;
+  } catch (e) { return null; }
+}
+window.addEventListener('pagehide', ricordaPannello);   // salva l'ora dell'ultima attività
+
 function mostraVista(v) {
   vista = v;
   document.getElementById('kiosk').hidden = v !== 'kiosk';
   document.getElementById('admin').hidden = v !== 'admin';
-  if (v === 'admin') { ultimaAttivita = Date.now(); aggiornaTutto(); }
-  else { esci(); esitoAttesa(); aggiornaPiedeKiosk(); }
+  if (v === 'admin') { ultimaAttivita = Date.now(); aggiornaTutto(); ricordaPannello(); }
+  else { dimenticaPannello(); esci(); esitoAttesa(); aggiornaPiedeKiosk(); }
 }
 // Tornando al kiosk si esce dall'account e si svuotano i dati in memoria
 async function esci() {
@@ -1401,12 +1421,10 @@ document.getElementById('btnRiprova').onclick = () => salva();
 window.addEventListener('beforeunload', e => { if (erroreSalvataggio) { e.preventDefault(); e.returnValue = ''; } });
 
 // Sicurezza: il pannello torna al kiosk dopo un po' senza attività
-// (3 minuti sul tablet kiosk, 30 minuti su un PC)
 let ultimaAttivita = Date.now();
 ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => document.addEventListener(ev, () => ultimaAttivita = Date.now()));
 setInterval(() => {
-  const limite = (tokenKiosk() ? 3 : 30) * 60000;
-  if (vista === 'admin' && document.getElementById('modale').hidden && !erroreSalvataggio && Date.now() - ultimaAttivita > limite) mostraVista('kiosk');
+  if (vista === 'admin' && document.getElementById('modale').hidden && !erroreSalvataggio && Date.now() - ultimaAttivita > limiteInattivita()) mostraVista('kiosk');
 }, 15000);
 
 // Schede del pannello
@@ -1415,6 +1433,7 @@ const TITOLI = {
   chiamate: 'Chiamate', dipendenti: 'Dipendenti', impostazioni: 'Impostazioni'
 };
 function vaiScheda(nome) {
+  schedaAttuale = nome;
   document.getElementById('titoloScheda').textContent = TITOLI[nome];
   const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   document.getElementById('sottotitoloScheda').textContent = oggi[0].toUpperCase() + oggi.slice(1);
@@ -1422,6 +1441,7 @@ function vaiScheda(nome) {
   ['riepilogo', 'turni', 'pasti', 'foglio', 'timbrature', 'chiamate', 'dipendenti', 'impostazioni'].forEach(n =>
     document.getElementById('scheda-' + n).hidden = n !== nome);
   aggiornaTutto();
+  ricordaPannello();
 }
 document.querySelectorAll('#schede [data-scheda]').forEach(b => b.onclick = () => vaiScheda(b.dataset.scheda));
 
@@ -3206,16 +3226,25 @@ setInterval(inviaCoda, 30000);                        // riprova a inviare la co
 window.addEventListener('online', () => inviaCoda().then(aggiornaPiedeKiosk));
 esitoAttesa(); aggiornaPiedeKiosk();
 
-// All'apertura: sul tablet kiosk si parte sempre dal kiosk (e si esce
-// dall'account); su un PC già loggato si entra direttamente nel pannello.
+// All'apertura: sul tablet kiosk si parte dal kiosk (e si esce dall'account),
+// a meno che si stia solo ricaricando il pannello appena usato; su un PC già
+// loggato si entra direttamente nel pannello. In entrambi i casi si torna
+// sulla sezione che era aperta.
 (async () => {
+  const aperto = pannelloDaRiaprire();
+  if (aperto) document.getElementById('kiosk').hidden = true;   // niente lampo del kiosk
   try {
     const { data } = await sb.auth.getSession();
     if (data.session) {
-      if (tokenKiosk()) await sb.auth.signOut();
-      else if (await eAmministratore()) { await caricaDati(); mostraVista('admin'); }
+      if (tokenKiosk() && !aperto) await sb.auth.signOut();
+      else if (await eAmministratore()) {
+        await caricaDati();
+        mostraVista('admin');
+        if (aperto) vaiScheda(aperto.scheda);
+      }
     }
   } catch (e) { console.warn(e); }
+  if (vista === 'kiosk') document.getElementById('kiosk').hidden = false;
   inviaCoda().then(aggiornaPiedeKiosk);
 })();
 </script>
