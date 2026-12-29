@@ -69,6 +69,8 @@
   .esito .icona svg{width:64px;height:64px}
   .esito .titolo{font-size:clamp(22px,4vw,34px);font-weight:600;margin-top:10px}
   .esito .sotto{font-size:18px;opacity:.85;margin-top:6px;min-height:24px}
+  .esito .turno{font-size:clamp(19px,3vw,26px);font-weight:600;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.25)}
+  .esito .turno:empty{display:none}
   .esito.entrata{background:#11603a}
   .esito.uscita{background:#0f4f78}
   .esito.errore{background:#8c1d14}
@@ -313,6 +315,7 @@
     <div class="icona" id="esitoIcona"></div>
     <div class="titolo" id="esitoTitolo">Avvicina il badge al lettore</div>
     <div class="sotto" id="esitoSotto"></div>
+    <div class="turno" id="esitoTurno"></div>
   </div>
   <div class="kiosk-piede" id="kioskPiede"></div>
 </section>
@@ -1183,6 +1186,26 @@ async function timbraBadge(codiceGrezzo) {
     suono('ok'); aggiornaPiedeKiosk(); return;
   }
   mostraRisposta(risposta);
+  if (risposta.esito === 'ok' || risposta.esito === 'doppio') mostraTurnoDomani(codice);
+}
+
+/* Dopo la timbratura, chi ha i turni scritti (la sala) vede l'orario di domani.
+   Chi fa l'orario standard non ha turni in tabella e non vede nulla.
+   Serve supabase/aggiornamento-03-turno-kiosk.sql: senza, non compare niente. */
+async function mostraTurnoDomani(codice) {
+  const passaggio = numeroEsito;
+  try {
+    const { data, error } = await sb.rpc('turno_domani', { p_token: tokenKiosk(), p_codice: codice });
+    if (error || !data?.data || passaggio !== numeroEsito) return;   // nel frattempo ha timbrato un altro
+    const orari = [data.primo, data.secondo].map(Turni.leggiTurno).filter(t => t.testo);
+    const testo = data.riservato ? 'non sei in turno'
+      : orari.map(t => t.testo).filter((t, i, tutti) => tutti.indexOf(t) === i).join(' · ') || 'riposo';
+    const quando = data.data === dataISO(Date.now()) ? 'Oggi' : 'Domani';
+    const giorno = new Date(data.data + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' });
+    document.getElementById('esitoTurno').textContent = `${quando}, ${giorno}: ${testo}`;
+    clearTimeout(timerEsito);
+    timerEsito = setTimeout(esitoAttesa, 9000);   // un po' più a lungo, per leggerlo
+  } catch (e) { /* senza rete non si mostra */ }
 }
 
 function mostraRisposta(r) {
@@ -1267,8 +1290,10 @@ const ICONE = {
   badge:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M7 11h2M15 9a3 3 0 0 1 0 6M17.5 7a6 6 0 0 1 0 10"/></svg>'
 };
 
-let timerEsito = null;
+let timerEsito = null, numeroEsito = 0;
 function mostraEsito(tipo, titolo, sotto) {
+  numeroEsito++;
+  document.getElementById('esitoTurno').textContent = '';
   const box = document.getElementById('esito');
   box.className = 'esito ' + tipo;
   document.getElementById('esitoIcona').innerHTML = ICONE[tipo];
@@ -1284,6 +1309,7 @@ function esitoAttesa() {
   document.getElementById('esitoIcona').innerHTML = ICONE.badge;
   document.getElementById('esitoTitolo').textContent = 'Avvicina il badge al lettore';
   document.getElementById('esitoSotto').textContent = '';
+  document.getElementById('esitoTurno').textContent = '';
 }
 function aggiornaOrologio() {
   const d = new Date();
@@ -3342,12 +3368,13 @@ function calcolaConfronto() {
   // settimane in cui ogni persona ha almeno un turno scritto
   const compilate = new Set(db.turni.filter(t => t.primo || t.secondo).map(t => t.dipId + '|' + lunediDella(t.data)));
   const righe = [], senzaTurni = new Map();
+  const inOrario = new Set([...compilate].map(k => k.split('|')[0]));   // chi di solito ha i turni scritti
   if (!dal || !al) return { righe, senzaTurni };
   for (const d of db.dipendenti.filter(x => !dip || x.id === dip)) {
     for (const data of giorniTra(dal, al)) {
       const chiave = d.id + '|' + data, g = giornate.get(chiave);
       if (!compilate.has(d.id + '|' + lunediDella(data))) {
-        if (g) senzaTurni.set(d.nome, (senzaTurni.get(d.nome) || 0) + 1);
+        if (g && inOrario.has(d.id)) senzaTurni.set(d.nome, (senzaTurni.get(d.nome) || 0) + 1);
         continue;
       }
       const { fasce, voci } = fascePreviste(turni.get(chiave), data);
