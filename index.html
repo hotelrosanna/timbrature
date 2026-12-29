@@ -283,6 +283,7 @@
   #tuTabella td input{width:100%;height:100%;min-height:32px;padding:0;border:0;border-radius:0;background:transparent;text-align:center;box-shadow:none;cursor:cell}
   #tuTabella td input:focus{box-shadow:inset 0 0 0 2px var(--primario)}
   #tuTabella .tu-coperti input{font-weight:700}
+  #tuTabella .tu-note input{font-size:12.5px;cursor:text;text-overflow:ellipsis;padding:0 3px}
   #tuTabella tbody tr td.tu-riposo{background:var(--err-bg)}
   #tuTabella tbody tr td.tu-sel{background:var(--primario-chiaro)}
   #tuTabella td.tu-errore input{color:var(--err);box-shadow:inset 0 0 0 2px var(--err)}
@@ -2643,6 +2644,20 @@ const Turni = (() => {
     .filter(d => (d.attivo !== false || haTurni(d.id)) && (!filtro || d.reparto === filtro))
     .sort((a, b) => posto(a) - posto(b) || a.nome.localeCompare(b.nome));
 
+  /* Nota scritta a mano sotto le cene, una per giorno (salvata con le impostazioni) */
+  const nota = data => S().noteTurni?.[data] || '';
+  function impostaNota(data, testo) {
+    const note = { ...S().noteTurni };
+    if (testo) note[data] = testo; else delete note[data];
+    S().noteTurni = note;
+  }
+  function scriviNota(data, valore) {
+    const testo = String(valore).trim().slice(0, 60);
+    if (testo === nota(data)) return;
+    annota('note', data, { testo: nota(data) });
+    impostaNota(data, testo);
+  }
+
   /* ---------- scrittura (con "Annulla") ---------- */
   function annota(tabella, id, riga) {
     if (passo && !passo.has(tabella + id)) passo.set(tabella + id, { tabella, id, prima: riga ? { ...riga } : null });
@@ -2674,6 +2689,7 @@ const Turni = (() => {
     if (!ultimo) return;
     indicizza();
     ultimo.forEach(({ tabella, id, prima }) => {
+      if (tabella === 'note') return impostaNota(id, prima.testo);
       const riga = (tabella === 'turni' ? idxT : idxC).get(id);
       if (!riga) return;                                   // dipendente eliminato nel frattempo
       Object.assign(riga, prima || (tabella === 'turni' ? { primo: '', secondo: '' } : COPERTO_VUOTO));
@@ -2685,10 +2701,12 @@ const Turni = (() => {
   /* ---------- griglia ---------- */
   function leggi(r, c) {
     const riga = righe[r];
+    if (riga.tipo === 'note') return nota(piuGiorni(lunedi, c));
     return riga.tipo === 'emp' ? coppia(riga.id, piuGiorni(lunedi, c))[riga.turno] : String(coperto(c, riga.tipo) ?? '');
   }
   function scrivi(r, c, valore) {
     const riga = righe[r], data = piuGiorni(lunedi, c);
+    if (riga.tipo === 'note') return scriviNota(data, valore);
     if (riga.tipo === 'emp') return scriviTurno(riga.id, data, riga.turno, valore);
     const n = String(valore).trim();
     if (n === '' && !idxC.get(data)) return;
@@ -2702,7 +2720,7 @@ const Turni = (() => {
   function disegna() {
     indicizza();
     const oggi = dataISO(Date.now());
-    righe = [{ tipo: 'colazioni' }, { tipo: 'cene' }];
+    righe = [{ tipo: 'colazioni' }, { tipo: 'cene' }, { tipo: 'note' }];
     const sette = r => [0, 1, 2, 3, 4, 5, 6].map(c => `<td><input data-r="${r}" data-c="${c}" autocomplete="off" spellcheck="false"></td>`).join('');
     let html = `<colgroup><col style="width:170px"><col style="width:28px">${'<col>'.repeat(7)}<col style="width:70px"></colgroup>
     <thead><tr><th colspan="2"></th>${GIORNI.map((g, i) => {
@@ -2710,7 +2728,8 @@ const Turni = (() => {
       return `<th class="tu-giorno${d === oggi ? ' tu-oggi' : ''}" data-col="${i}">${g} ${daISO(d).getDate()}</th>`;
     }).join('')}<th>Ore</th></tr></thead><tbody>
     <tr class="tu-coperti"><td class="tu-etichetta" colspan="2">Colazioni</td>${sette(0)}<td class="tu-somma" id="tuTotCol"></td></tr>
-    <tr class="tu-coperti tu-fine"><td class="tu-etichetta" colspan="2">Cene</td>${sette(1)}<td class="tu-somma" id="tuTotCene"></td></tr>`;
+    <tr class="tu-coperti"><td class="tu-etichetta" colspan="2">Cene</td>${sette(1)}<td class="tu-somma" id="tuTotCene"></td></tr>
+    <tr class="tu-note tu-fine"><td class="tu-etichetta" colspan="2">Note</td>${sette(2)}<td></td></tr>`;
 
     const lista = visibili();
     lista.forEach(d => {
@@ -2743,6 +2762,7 @@ const Turni = (() => {
     tab.querySelectorAll('input[data-r]').forEach(el => {
       const r = +el.dataset.r, c = +el.dataset.c, riga = righe[r], v = leggi(r, c);
       if (el.value !== v) el.value = v;
+      if (riga.tipo === 'note') { el.maxLength = 60; el.title = v; }
       if (riga.tipo === 'emp') {
         const g = coppia(riga.id, piuGiorni(lunedi, c));
         el.parentElement.classList.toggle('tu-riposo', !g[0] && !g[1]);
@@ -2802,9 +2822,9 @@ const Turni = (() => {
     const matita = e.target.closest('.tu-modifica');
     if (matita) return window.modificaDipendente(matita.closest('td').dataset.id);
     const giorno = e.target.closest('th[data-col]');
-    if (giorno && righe.length > 2) {
+    if (giorno && righe.length > 3) {
       const c = +giorno.dataset.col;
-      return seleziona({ r: 2, c }, { r: righe.length - 1, c });
+      return seleziona({ r: 3, c }, { r: righe.length - 1, c });
     }
     const nome = e.target.closest('td.tu-nome');
     if (nome) {
@@ -2956,12 +2976,23 @@ const Turni = (() => {
     return { g, testo, rett, box, intestazione };
   }
 
+  /* Divide una nota su più righe (al massimo tre) in base alla larghezza */
+  function aCapo(g, frase, larghezza) {
+    const linee = [];
+    frase.split(/\s+/).filter(Boolean).forEach(parola => {
+      const prova = linee.length ? linee.at(-1) + ' ' + parola : parola;
+      if (linee.length && g.measureText(prova).width <= larghezza) linee[linee.length - 1] = prova;
+      else linee.push(parola);
+    });
+    return linee.length > 3 ? [...linee.slice(0, 2), linee.slice(2).join(' ')] : linee;
+  }
+
   /* Foglio turni: un canvas per pagina */
   function fogliTurni() {
     indicizza();
     const lista = visibili(), conOre = $('tuConOre').checked;
-    const yTabella = 280, hTesta = 100, hCop = 80, hMin = 115, hMax = 175;
-    const spazio = H - MARGINE - yTabella - hTesta - hCop * 2;
+    const yTabella = 280, hTesta = 100, hCop = 80, hNote = 110, hMin = 115, hMax = 175;
+    const spazio = H - MARGINE - yTabella - hTesta - hCop * 2 - hNote;
     const perPagina = Math.floor(spazio / hMin);
     const nPagine = Math.max(1, Math.ceil(lista.length / perPagina));
     const hRiga = Math.min(hMax, spazio / Math.min(Math.max(lista.length, 1), perPagina));
@@ -2974,7 +3005,7 @@ const Turni = (() => {
     for (let p = 0; p < nPagine; p++) {
       const cv = document.createElement('canvas');
       cv.width = W; cv.height = H;
-      const { testo, rett, intestazione } = pennello(cv);
+      const { g, testo, rett, intestazione } = pennello(cv);
       intestazione(`Turni ${periodo(lunedi)}`, 'Hotel Rosanna' + (filtro ? ' · ' + filtro : ''),
         `Aggiornato il ${adesso.toLocaleDateString('it-IT')} alle ${fmtOra(adesso)}` + (nPagine > 1 ? ` · pagina ${p + 1}/${nPagine}` : ''));
       let y = yTabella;
@@ -2997,6 +3028,18 @@ const Turni = (() => {
         if (conOre) rett(xG(7), y, wOre, hCop, '#f6f0e6');
         y += hCop;
       });
+
+      // riga Note: resta vuota se non c'è testo, così ci si può scrivere a penna
+      rett(MARGINE, y, wNome, hNote);
+      testo('Note', MARGINE + 24, y + hNote / 2, 42, { allinea: 'left', peso: 600 });
+      for (let i = 0; i < 7; i++) {
+        rett(xG(i), y, wG, hNote);
+        g.font = `500 30px ${FONT}`;
+        const linee = aCapo(g, nota(piuGiorni(lunedi, i)), wG - 16);
+        linee.forEach((t, k) => testo(t, xG(i) + wG / 2, y + hNote / 2 + (k - (linee.length - 1) / 2) * 33, 30, { peso: 500, max: wG - 16 }));
+      }
+      if (conOre) rett(xG(7), y, wOre, hNote);
+      y += hNote;
 
       lista.slice(p * perPagina, (p + 1) * perPagina).forEach(d => {
         rett(MARGINE, y, wNome, hRiga);
