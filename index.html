@@ -224,6 +224,7 @@
     .lato-piede #btnKiosk span{display:none}
   }
   @media (max-width:480px){ .schede button span{display:none} .marchio{display:none} .lato{gap:4px} }
+  @media (max-width:480px){ .lato{padding:10px 8px} .schede{gap:0} .schede button{padding:8px 7px} .lato-piede button{padding:8px 10px} }
 
   /* ---------- FINESTRA MODALE ---------- */
   .modale{position:fixed;inset:0;background:rgba(29,43,51,.45);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
@@ -259,6 +260,35 @@
   .giorno.fuori{visibility:hidden}
   @media (max-width:600px){.giorno{min-height:56px;padding:4px;font-size:10px}}
   .attesa-badge{padding:14px;border:2px dashed var(--primario);border-radius:12px;text-align:center;color:var(--primario);font-weight:700}
+  /* ---------- TURNI E PASTI ---------- */
+  .tu-titolo{min-width:200px;text-align:center;align-self:center}
+  #tuTabella{table-layout:fixed;min-width:900px;border-collapse:separate;border-spacing:0;border:1px solid var(--bordo);border-radius:12px}
+  #tuTabella th,#tuTabella td{padding:0;height:32px;text-align:center;vertical-align:middle;border-right:1px solid var(--bordo);border-bottom:1px solid var(--bordo)}
+  #tuTabella tr>:last-child{border-right:0}
+  #tuTabella th{padding:9px 4px;text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--testo)}
+  #tuTabella th.tu-giorno{cursor:pointer}
+  #tuTabella th.tu-giorno:hover{background:var(--primario-chiaro)}
+  #tuTabella th.tu-oggi{color:var(--primario);box-shadow:inset 0 -3px var(--primario)}
+  #tuTabella td.tu-nome{position:relative;text-align:left;padding:6px 30px 6px 10px;cursor:pointer;border-bottom:2px solid #d8ccb8}
+  .tu-nome b,.tu-nome small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tu-nome small{color:var(--tenue);font-size:12px}
+  .tu-modifica{position:absolute;right:4px;top:6px;border:0;background:transparent;padding:3px 5px;opacity:.4}
+  .tu-nome:hover .tu-modifica{opacity:1}
+  .tu-modifica svg{width:14px;height:14px}
+  #tuTabella td.tu-fascia{color:var(--tenue);font-size:11px;font-weight:700}
+  #tuTabella td.tu-tot{font-weight:700;background:var(--warn-bg);border-bottom:2px solid #d8ccb8}
+  #tuTabella tr.tu-fine td{border-bottom:2px solid #d8ccb8}
+  #tuTabella tr.tu-coperti td{background:#f9f5ee}
+  #tuTabella td.tu-etichetta{text-align:left;padding:0 10px;font-style:italic}
+  #tuTabella td input{width:100%;height:100%;min-height:32px;padding:0;border:0;border-radius:0;background:transparent;text-align:center;box-shadow:none;cursor:cell}
+  #tuTabella td input:focus{box-shadow:inset 0 0 0 2px var(--primario)}
+  #tuTabella .tu-coperti input{font-weight:700}
+  #tuTabella tbody tr td.tu-riposo{background:var(--err-bg)}
+  #tuTabella tbody tr td.tu-sel{background:var(--primario-chiaro)}
+  #tuTabella td.tu-errore input{color:var(--err);box-shadow:inset 0 0 0 2px var(--err)}
+  #tuTabella tfoot td{font-size:12px;font-weight:600;color:var(--tenue);padding:6px 2px;border-top:0}
+  #tuTabella tfoot td.tu-etichetta{padding:6px 10px}
+  #paTela{display:block;width:100%;border-radius:16px;box-shadow:var(--ombra);background:#fff}
 </style>
 </head>
 <body>
@@ -296,6 +326,8 @@
     </div>
     <nav class="schede" id="schede">
       <button data-scheda="riepilogo" class="attiva" title="Riepilogo" aria-label="Riepilogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span>Riepilogo</span></button>
+      <button data-scheda="turni" title="Turni" aria-label="Turni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg><span>Turni</span></button>
+      <button data-scheda="pasti" title="Pasti" aria-label="Pasti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 4-3 7v3h3zm0 10v8"/></svg><span>Pasti</span></button>
       <button data-scheda="foglio" title="Foglio ore" aria-label="Foglio ore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></svg><span>Foglio ore</span></button>
       <button data-scheda="timbrature" title="Timbrature" aria-label="Timbrature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Timbrature</span></button>
       <button data-scheda="chiamate" title="Chiamate" aria-label="Chiamate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3.5l1.5 4.5-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4.5 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg><span>Chiamate</span></button>
@@ -361,6 +393,71 @@
         <tbody id="tabGiornate"></tbody>
       </table></div>
     </section>
+  </div>
+
+  <!-- TURNI (orari previsti della settimana) -->
+  <div id="scheda-turni" hidden>
+    <div class="card" id="tuDb" hidden><b>Manca un aggiornamento del database.</b> Apri Supabase &rarr; SQL Editor, incolla il contenuto del file
+      <code>supabase/aggiornamento-02-turni.sql</code> e premi Run. Poi ricarica questa pagina.</div>
+    <div id="turniCorpo">
+      <div class="card">
+        <div class="filtri">
+          <button class="tu-prec" title="Settimana precedente">‹</button>
+          <b class="tu-titolo"></b>
+          <button class="tu-succ" title="Settimana successiva">›</button>
+          <button class="tu-oggi-btn">Oggi</button>
+          <input type="date" class="tu-data" title="Vai a una data">
+          <span style="flex:1"></span>
+          <label style="flex-direction:row;align-items:center;gap:6px;align-self:center"><input type="checkbox" id="tuConOre" checked> ore nel PDF</label>
+          <button data-scarica="turni:png" title="Immagine: si vede direttamente nella chat">Immagine</button>
+          <button data-condividi="turni" hidden>Condividi</button>
+          <button data-scarica="turni:pdf" class="primario">Scarica PDF</button>
+        </div>
+        <div class="filtri" style="margin-top:12px">
+          <button id="tuNuovo">+ Dipendente</button>
+          <label style="flex-direction:row;align-items:center;gap:6px;align-self:center">Reparto <select id="tuFiltro"></select></label>
+          <span style="flex:1"></span>
+          <button id="tuDaPrec"></button>
+          <button id="tuCopia">Copia settimana</button>
+          <button id="tuIncolla" disabled>Incolla</button>
+          <button id="tuSvuota">Svuota</button>
+          <button id="tuAnnulla" title="Annulla (⌘Z)" disabled>↶ Annulla</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tabella"><table id="tuTabella"></table></div>
+        <p class="tenue" style="margin-bottom:0">Scrivi il turno in una casella: <code>7-12</code>, <code>19-22</code>, <code>8-13,30</code>. Vuoto = riposo;
+          <code>f</code> ferie, <code>m</code> malattia, <code>p</code> permesso. Trascina per selezionare, poi ⌘C / ⌘V (Ctrl su Windows).
+          Clicca un <b>nome</b> per prendere la sua settimana, un <b>giorno</b> per prendere tutto il giorno.
+          Per togliere qualcuno: scheda Dipendenti → Disattiva (le ore restano) o Elimina.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASTI (coperti da Bedzzle) -->
+  <div id="scheda-pasti" hidden>
+    <div class="card" id="paDb" hidden><b>Manca un aggiornamento del database.</b> Apri Supabase &rarr; SQL Editor, incolla il contenuto del file
+      <code>supabase/aggiornamento-02-turni.sql</code> e premi Run. Poi ricarica questa pagina.</div>
+    <div id="pastiCorpo">
+      <div class="card">
+        <div class="filtri">
+          <button class="tu-prec" title="Settimana precedente">‹</button>
+          <b class="tu-titolo"></b>
+          <button class="tu-succ" title="Settimana successiva">›</button>
+          <button class="tu-oggi-btn">Oggi</button>
+          <input type="date" class="tu-data" title="Vai a una data">
+          <span style="flex:1"></span>
+          <button id="paImporta">Importa da Bedzzle</button>
+          <input type="file" id="paFile" accept="application/pdf,.pdf" hidden>
+          <button data-scarica="pasti:png" title="Immagine: si vede direttamente nella chat">Immagine</button>
+          <button data-condividi="pasti" hidden>Condividi</button>
+          <button data-scarica="pasti:pdf" class="primario">Scarica PDF</button>
+        </div>
+      </div>
+      <div class="card" id="paAvviso" style="background:var(--warn-bg)" hidden></div>
+      <canvas id="paTela" width="2970" height="2100"></canvas>
+      <div class="card vuoto" id="paVuoto">Nessun coperto per questa settimana.<br>Trascina qui il PDF “Previsioni pasti” di Bedzzle, oppure premi “Importa da Bedzzle”.</div>
+    </div>
   </div>
 
   <!-- FOGLIO ORE MENSILE (per buste paga) -->
@@ -598,7 +695,7 @@ const PREDEFINITE = {
   domenicheFestive: false // se true, anche le domeniche contano come festive
 };
 
-const vuoto = () => ({ dipendenti: [], timbrature: [], chiamate: [], note: [], sconosciuti: [], log: [], impostazioni: { ...PREDEFINITE }, kioskToken: '' });
+const vuoto = () => ({ dipendenti: [], timbrature: [], turni: [], coperti: [], chiamate: [], note: [], sconosciuti: [], log: [], impostazioni: { ...PREDEFINITE }, kioskToken: '' });
 const clona = o => JSON.parse(JSON.stringify(o));
 let db = vuoto();      // dati su cui lavora il pannello
 let copia = vuoto();   // ultima versione uguale al database (serve a capire cosa è cambiato)
@@ -621,7 +718,9 @@ const daDb = {
   dip: r => ({ id: r.id, nome: r.nome, reparto: r.reparto || '', badge: r.badge || '', attivo: r.attivo, aChiamata: !!r.a_chiamata }),
   chiamata: r => ({ id: r.id, dipId: r.dip_id, data: r.data }),
   nota: r => ({ id: r.id, dipId: r.dip_id || '', data: r.data, testo: r.testo }),
-  timb: r => ({ id: r.id, dipId: r.dip_id, ts: new Date(r.ts).getTime(), tipo: r.tipo, fonte: r.fonte, nota: r.nota || '' })
+  timb: r => ({ id: r.id, dipId: r.dip_id, ts: new Date(r.ts).getTime(), tipo: r.tipo, fonte: r.fonte, nota: r.nota || '' }),
+  turno: r => ({ id: r.dip_id + '|' + r.data, dipId: r.dip_id, data: r.data, primo: r.primo, secondo: r.secondo }),
+  coperto: r => ({ id: r.data, data: r.data, colazioni: r.colazioni, cene: r.cene, arrivi: r.arrivi, casa: r.casa, partenze: r.partenze, esportato: r.esportato })
 };
 const versoDb = {
   dip: d => {
@@ -631,7 +730,9 @@ const versoDb = {
   },
   chiamata: c => ({ id: c.id, dip_id: c.dipId, data: c.data }),
   nota: n => ({ id: n.id, dip_id: n.dipId || null, data: n.data, testo: n.testo }),
-  timb: t => ({ id: t.id, dip_id: t.dipId, ts: new Date(t.ts).toISOString(), tipo: t.tipo, fonte: t.fonte, nota: t.nota || null })
+  timb: t => ({ id: t.id, dip_id: t.dipId, ts: new Date(t.ts).toISOString(), tipo: t.tipo, fonte: t.fonte, nota: t.nota || null }),
+  turno: t => ({ dip_id: t.dipId, data: t.data, primo: t.primo, secondo: t.secondo }),
+  coperto: ({ id, ...c }) => c
 };
 
 // Supabase restituisce al massimo 1000 righe per volta: leggiamo a blocchi
@@ -664,21 +765,42 @@ async function leggiChiamate(inizio) {
   }
 }
 
+// Turni e coperti esistono solo dopo supabase/aggiornamento-02-turni.sql
+let turniAttivi = false;
+async function leggiTurni(inizio) {
+  try {
+    const [tu, co] = await Promise.all([
+      leggiTutto(() => sb.from('turni').select('*').gte('data', inizio.slice(0, 10)).order('data').order('dip_id')),
+      leggiTutto(() => sb.from('coperti').select('*').gte('data', inizio.slice(0, 10)).order('data'))
+    ]);
+    turniAttivi = true;
+    return { turni: tu.map(daDb.turno), coperti: co.map(daDb.coperto) };
+  } catch (e) {
+    const manca = ['42P01', 'PGRST205'].includes(e.code) || /does not exist|schema cache/i.test(e.message || '');
+    if (!manca) throw e;
+    turniAttivi = false;
+    return { turni: [], coperti: [] };
+  }
+}
+
 // Carica i dati dal database (timbrature dal 1° gennaio dell'anno scorso)
 async function caricaDati() {
   const inizio = new Date(new Date().getFullYear() - 1, 0, 1).toISOString();
-  const [dip, timb, scon, log, imp, chiam] = await Promise.all([
+  const [dip, timb, scon, log, imp, chiam, tur] = await Promise.all([
     leggiTutto(() => sb.from('dipendenti').select('*').order('nome').order('id')),
     leggiTutto(() => sb.from('timbrature').select('*').gte('ts', inizio).order('ts').order('id')),
     sb.from('badge_sconosciuti').select('*').order('ts', { ascending: false }).limit(50),
     sb.from('registro').select('*').order('ts', { ascending: false }).limit(300),
     sb.from('impostazioni').select('*').eq('id', 1).single(),
-    leggiChiamate(inizio)
+    leggiChiamate(inizio),
+    leggiTurni(inizio)
   ]);
   for (const r of [scon, log, imp]) if (r.error) throw r.error;
   db = {
     dipendenti: dip.map(daDb.dip),
     timbrature: timb.map(daDb.timb),
+    turni: tur.turni,
+    coperti: tur.coperti,
     chiamate: chiam.chiamate,
     note: chiam.note,
     sconosciuti: scon.data.map(r => ({ id: r.id, codice: r.codice, ts: new Date(r.ts).getTime() })),
@@ -713,6 +835,14 @@ async function sincronizza() {
     const tTolte = prima.timbrature.filter(t => !(t.id in tOra)).map(t => t.id);
     if (tCambiate.length) ok(await sb.from('timbrature').upsert(tCambiate.map(versoDb.timb)));
     if (tTolte.length) ok(await sb.from('timbrature').delete().in('id', tTolte));
+    // Turni e coperti: si scrivono solo le righe cambiate (una riga vuota = riposo)
+    if (turniAttivi) {
+      for (const [tab, conv, chiave] of [['turni', versoDb.turno, 'dip_id,data'], ['coperti', versoDb.coperto, 'data']]) {
+        const pM = mappa(prima[tab]);
+        const cambiate = ora[tab].filter(x => pM[x.id] !== JSON.stringify(x));
+        if (cambiate.length) ok(await sb.from(tab).upsert(cambiate.map(conv), { onConflict: chiave }));
+      }
+    }
     // Chiamate e note: prima le cancellazioni (una chiamata tolta e rimessa
     // nello stesso giorno ha un id nuovo, e il giorno deve essere libero)
     if (chiamateAttive) {
@@ -1261,6 +1391,7 @@ async function esci() {
   await filaSalvataggi;
   await sb.auth.signOut();
   db = vuoto(); copia = vuoto();
+  Turni.azzera();
 }
 document.getElementById('btnKiosk').onclick = () => {
   if (erroreSalvataggio && !confirm('Ci sono modifiche NON salvate che andranno perse. Uscire comunque?')) return;
@@ -1280,7 +1411,7 @@ setInterval(() => {
 
 // Schede del pannello
 const TITOLI = {
-  riepilogo: 'Riepilogo', foglio: 'Foglio ore', timbrature: 'Timbrature',
+  riepilogo: 'Riepilogo', turni: 'Turni', pasti: 'Pasti', foglio: 'Foglio ore', timbrature: 'Timbrature',
   chiamate: 'Chiamate', dipendenti: 'Dipendenti', impostazioni: 'Impostazioni'
 };
 function vaiScheda(nome) {
@@ -1288,7 +1419,7 @@ function vaiScheda(nome) {
   const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   document.getElementById('sottotitoloScheda').textContent = oggi[0].toUpperCase() + oggi.slice(1);
   document.querySelectorAll('#schede [data-scheda]').forEach(x => x.classList.toggle('attiva', x.dataset.scheda === nome));
-  ['riepilogo', 'foglio', 'timbrature', 'chiamate', 'dipendenti', 'impostazioni'].forEach(n =>
+  ['riepilogo', 'turni', 'pasti', 'foglio', 'timbrature', 'chiamate', 'dipendenti', 'impostazioni'].forEach(n =>
     document.getElementById('scheda-' + n).hidden = n !== nome);
   aggiornaTutto();
 }
@@ -1644,11 +1775,11 @@ function collegaLetturaBadge() {
     };
   };
 }
-function salvaDipendente(d) {
+function salvaDipendente(d, senzaBadge) {
   const nome = val('mNome'), badge = normalizzaBadge(val('mBadge'));
   const aChiamata = !!document.getElementById('mChiamata')?.checked;
   if (!nome) return erroreModale('Inserisci il nome'), false;
-  if (!badge && !aChiamata) return erroreModale('Associa un badge'), false;
+  if (!badge && !aChiamata && !senzaBadge && !(d && !d.badge)) return erroreModale('Associa un badge'), false;
   const doppione = badge && db.dipendenti.find(x => x.badge === badge && x.id !== d?.id);
   if (doppione) return erroreModale(`Badge già assegnato a ${doppione.nome}`), false;
   if (d) {
@@ -1662,8 +1793,8 @@ function salvaDipendente(d) {
   salva(); aggiornaTutto();
 }
 
-window.nuovoDipendente = (badge) => {
-  apriModale('Nuovo dipendente', formDipendente(null, badge), () => salvaDipendente(null), 'Salva');
+window.nuovoDipendente = (badge, senzaBadge) => {
+  apriModale('Nuovo dipendente', formDipendente(null, badge), () => salvaDipendente(null, senzaBadge), 'Salva');
   collegaLetturaBadge();
 };
 document.getElementById('btnNuovoDip').onclick = () => nuovoDipendente('');
@@ -1688,7 +1819,7 @@ window.eliminaDipendente = id => {
   const nT = conta(db.timbrature), nC = conta(db.chiamate), nN = conta(db.note);
   apriModale('Elimina dipendente', `<p style="margin:0">Vuoi eliminare <b>${esc(d.nome)}</b>?</p>
     <p style="margin:0">Verranno cancellate anche <b>${plur(nT, 'timbratura', 'timbrature')}</b>, <b>${plur(nC, 'chiamata', 'chiamate')}</b>
-      e <b>${plur(nN, 'nota', 'note')}</b>.
+      e <b>${plur(nN, 'nota', 'note')}</b>, oltre ai suoi turni.
       <b style="color:var(--err)">Non si può annullare.</b></p>
     <p class="tenue" style="margin:0">Se vuoi solo impedirgli di timbrare ma tenere le ore per le buste paga, usa "Disattiva".</p>`,
     () => {
@@ -1696,6 +1827,7 @@ window.eliminaDipendente = id => {
       db.timbrature = db.timbrature.filter(x => x.dipId !== id);
       db.chiamate = db.chiamate.filter(x => x.dipId !== id);
       db.note = db.note.filter(x => x.dipId !== id);
+      db.turni = db.turni.filter(x => x.dipId !== id);   // nel database li cancella la cascata
       registraLog('Dipendente eliminato', `${d.nome}, badge ${d.badge || 'nessuno'} (${plur(nT, 'timbratura', 'timbrature')}, ${plur(nC, 'chiamata', 'chiamate')}, ${plur(nN, 'nota', 'note')})`);
       salva(); aggiornaTutto();
     }, 'Elimina definitivamente');
@@ -2418,11 +2550,648 @@ document.getElementById('cEsporta').onclick = () => {
 };
 
 /* =====================================================================
+   15c. SCHEDE TURNI E PASTI
+   ---------------------------------------------------------------------
+   Turni: orari previsti della settimana (due fasce al giorno), da
+   scaricare in PDF o immagine per il gruppo WhatsApp.
+   Pasti: coperti di colazione e cena, importati dal PDF "Previsioni
+   pasti" di Bedzzle. Servono le tabelle di
+   supabase/aggiornamento-02-turni.sql.
+   Tutto è chiuso in "Turni" per non mescolarsi con il resto della pagina.
+   ===================================================================== */
+const Turni = (() => {
+  const $ = id => document.getElementById(id);
+  const GIORNI = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+  const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+
+  /* ---------- date ---------- */
+  const daISO = s => new Date(s + 'T12:00');
+  const piuGiorni = (s, n) => { const d = daISO(s); d.setDate(d.getDate() + n); return dataISO(d); };
+  const lunediDi = s => piuGiorni(s, -((daISO(s).getDay() + 6) % 7));
+  function periodo(iso) {
+    const a = daISO(iso), b = daISO(piuGiorni(iso, 6));
+    const inizio = a.getDate() + (a.getMonth() !== b.getMonth() ? ' ' + MESI[a.getMonth()] : '')
+      + (a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : '');
+    return `${inizio}–${b.getDate()} ${MESI[b.getMonth()]} ${b.getFullYear()}`;
+  }
+
+  let lunedi = lunediDi(dataISO(Date.now()));   // settimana mostrata
+  let filtro = '';                              // reparto mostrato ('' = tutti)
+  let appunti = null;                           // settimana copiata
+  let storico = [];                             // per "Annulla"
+  let passo = null;                             // modifiche dell'operazione in corso
+  let righe = [];                               // una voce per ogni riga di caselle
+  let ancora = { r: 0, c: 0 }, fine = { r: 0, c: 0 }, trascina = false;
+  let idxT = new Map(), idxC = new Map();       // ricerca veloce di turni e coperti
+
+  function indicizza() {
+    idxT = new Map(db.turni.map(t => [t.id, t]));
+    idxC = new Map(db.coperti.map(c => [c.id, c]));
+  }
+
+  /* ---------- turni e ore ---------- */
+  const VOCI = { f: 'Ferie', ferie: 'Ferie', m: 'Malattia', mal: 'Malattia', malattia: 'Malattia', p: 'Permesso', perm: 'Permesso', permesso: 'Permesso' };
+  const RIPOSO = ['', '0', 'r', 'rip', 'riposo', '-', '–'];
+
+  /* Interpreta il testo di una casella: {testo, minuti, errore} */
+  function leggiTurno(grezzo) {
+    const t = String(grezzo ?? '').trim(), k = t.toLowerCase();
+    if (RIPOSO.includes(k)) return { testo: '', minuti: 0 };
+    if (VOCI[k]) return { testo: VOCI[k], minuti: 0 };
+    // es. 7-12 · 7 12 · 8-13,30 · 19:00–22:00
+    const r = k.match(/^(\d{1,2})(?:[:.,h](\d{1,2}))?\s*(?:-|–|—|\/|\s)\s*(\d{1,2})(?:[:.,h](\d{1,2}))?$/);
+    if (!r) return { testo: t, minuti: 0, errore: true };
+    const min = x => x === undefined ? 0 : Number(x.length === 1 ? x + '0' : x);   // "13,3" = 13:30
+    const [h1, m1, h2, m2] = [Number(r[1]), min(r[2]), Number(r[3]), min(r[4])];
+    let durata = (h2 * 60 + m2) - (h1 * 60 + m1);
+    if (h1 > 24 || h2 > 24 || m1 > 59 || m2 > 59 || durata === 0) return { testo: t, minuti: 0, errore: true };
+    if (durata < 0) durata += 24 * 60;                                              // passa la mezzanotte
+    const ora = (h, m) => m ? `${h}:${String(m).padStart(2, '0')}` : String(h);
+    return { testo: `${ora(h1, m1)}–${ora(h2, m2)}`, minuti: durata };
+  }
+  const hm = min => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+
+  const coppia = (dipId, data) => { const t = idxT.get(dipId + '|' + data); return [t?.primo || '', t?.secondo || '']; };
+  const settimanaDi = (dipId, lun = lunedi) => [0, 1, 2, 3, 4, 5, 6].map(i => coppia(dipId, piuGiorni(lun, i)));
+  const haTurni = (dipId, lun) => settimanaDi(dipId, lun).some(g => g[0] || g[1]);
+  const oreSettimana = dipId => settimanaDi(dipId).flat().reduce((s, t) => s + leggiTurno(t).minuti, 0);
+  const coperto = (i, campo) => idxC.get(piuGiorni(lunedi, i))?.[campo] ?? null;
+
+  /* Attivi, più i disattivati che in questa settimana hanno dei turni */
+  const posto = d => { const i = REPARTI.indexOf(d.reparto); return i < 0 ? REPARTI.length : i; };
+  const visibili = () => db.dipendenti
+    .filter(d => (d.attivo !== false || haTurni(d.id)) && (!filtro || d.reparto === filtro))
+    .sort((a, b) => posto(a) - posto(b) || a.nome.localeCompare(b.nome));
+
+  /* ---------- scrittura (con "Annulla") ---------- */
+  function annota(tabella, id, riga) {
+    if (passo && !passo.has(tabella + id)) passo.set(tabella + id, { tabella, id, prima: riga ? { ...riga } : null });
+  }
+  function scriviTurno(dipId, data, turno, valore) {
+    const id = dipId + '|' + data, testo = leggiTurno(valore).testo;
+    let riga = idxT.get(id);
+    if (!riga && !testo) return;
+    annota('turni', id, riga);
+    if (!riga) { riga = { id, dipId, data, primo: '', secondo: '' }; db.turni.push(riga); idxT.set(id, riga); }
+    riga[turno ? 'secondo' : 'primo'] = testo;
+  }
+  const COPERTO_VUOTO = { colazioni: null, cene: null, arrivi: null, casa: null, partenze: null, esportato: '' };
+  function scriviCoperto(data, valori) {
+    let riga = idxC.get(data);
+    annota('coperti', data, riga);
+    if (!riga) { riga = { id: data, data, ...COPERTO_VUOTO }; db.coperti.push(riga); idxC.set(data, riga); }
+    Object.assign(riga, valori);
+  }
+  /* Esegue delle modifiche come un passo unico, poi salva sul database */
+  function operazione(fn) {
+    indicizza();
+    passo = new Map(); fn();
+    if (passo.size) { storico.push(passo); if (storico.length > 50) storico.shift(); salva(); }
+    passo = null;
+  }
+  function annulla() {
+    const ultimo = storico.pop();
+    if (!ultimo) return;
+    indicizza();
+    ultimo.forEach(({ tabella, id, prima }) => {
+      const riga = (tabella === 'turni' ? idxT : idxC).get(id);
+      if (!riga) return;                                   // dipendente eliminato nel frattempo
+      Object.assign(riga, prima || (tabella === 'turni' ? { primo: '', secondo: '' } : COPERTO_VUOTO));
+    });
+    salva(); disegna();
+  }
+  const avvisa = msg => filaSalvataggi.then(() => { if (!erroreSalvataggio) stato(msg, 'ok'); });
+
+  /* ---------- griglia ---------- */
+  function leggi(r, c) {
+    const riga = righe[r];
+    return riga.tipo === 'emp' ? coppia(riga.id, piuGiorni(lunedi, c))[riga.turno] : String(coperto(c, riga.tipo) ?? '');
+  }
+  function scrivi(r, c, valore) {
+    const riga = righe[r], data = piuGiorni(lunedi, c);
+    if (riga.tipo === 'emp') return scriviTurno(riga.id, data, riga.turno, valore);
+    const n = String(valore).trim();
+    if (n === '' && !idxC.get(data)) return;
+    scriviCoperto(data, { [riga.tipo]: /^\d{1,4}$/.test(n) ? Number(n) : null });
+  }
+  const tab = $('tuTabella');
+  const casella = (r, c) => tab.querySelector(`input[data-r="${r}"][data-c="${c}"]`);
+  const MATITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
+  /* Ricostruisce la tabella */
+  function disegna() {
+    indicizza();
+    const oggi = dataISO(Date.now());
+    righe = [{ tipo: 'colazioni' }, { tipo: 'cene' }];
+    const sette = r => [0, 1, 2, 3, 4, 5, 6].map(c => `<td><input data-r="${r}" data-c="${c}" autocomplete="off" spellcheck="false"></td>`).join('');
+    let html = `<colgroup><col style="width:170px"><col style="width:28px">${'<col>'.repeat(7)}<col style="width:70px"></colgroup>
+    <thead><tr><th colspan="2"></th>${GIORNI.map((g, i) => {
+      const d = piuGiorni(lunedi, i);
+      return `<th class="tu-giorno${d === oggi ? ' tu-oggi' : ''}" data-col="${i}">${g} ${daISO(d).getDate()}</th>`;
+    }).join('')}<th>Ore</th></tr></thead><tbody>
+    <tr class="tu-coperti"><td class="tu-etichetta" colspan="2">Colazioni</td>${sette(0)}<td class="tu-somma" id="tuTotCol"></td></tr>
+    <tr class="tu-coperti tu-fine"><td class="tu-etichetta" colspan="2">Cene</td>${sette(1)}<td class="tu-somma" id="tuTotCene"></td></tr>`;
+
+    const lista = visibili();
+    lista.forEach(d => {
+      const r = righe.length;
+      righe.push({ tipo: 'emp', id: d.id, turno: 0 }, { tipo: 'emp', id: d.id, turno: 1 });
+      html += `<tr><td class="tu-nome" rowspan="2" data-riga="${r}" data-id="${d.id}">
+          <button class="tu-modifica" title="Modifica" aria-label="Modifica ${esc(d.nome)}">${MATITA}</button>
+          <b>${esc(d.nome)}</b><small>${esc(d.reparto)}</small></td>
+        <td class="tu-fascia">M</td>${sette(r)}<td class="tu-tot" rowspan="2" data-tot="${d.id}"></td></tr>
+        <tr class="tu-fine"><td class="tu-fascia">S</td>${sette(r + 1)}</tr>`;
+    });
+    if (!lista.length) html += '<tr><td colspan="10" class="vuoto">Nessun dipendente. Aggiungine uno con “+ Dipendente”.</td></tr>';
+    html += `</tbody><tfoot><tr><td class="tu-etichetta" colspan="2">In servizio M · S<br>Ore totali</td>${
+      GIORNI.map((_, i) => `<td data-piede="${i}"></td>`).join('')}<td class="tu-tot" id="tuTotale"></td></tr></tfoot>`;
+    tab.innerHTML = html;
+
+    const reparti = [...new Set(db.dipendenti.filter(d => d.attivo !== false).map(d => d.reparto).filter(Boolean))].sort();
+    $('tuFiltro').innerHTML = '<option value="">Tutti</option>' + reparti.map(x => `<option${x === filtro ? ' selected' : ''}>${esc(x)}</option>`).join('');
+    const prec = precedentePiena();
+    $('tuDaPrec').textContent = prec ? `Copia turni dal ${daISO(prec).getDate()} ${MESI[daISO(prec).getMonth()]}` : 'Nessuna settimana precedente';
+    $('tuDaPrec').disabled = !prec;
+    aggiorna();
+  }
+
+  /* Aggiorna valori, colori e totali senza perdere il cursore */
+  function aggiorna() {
+    indicizza();
+    document.querySelectorAll('.tu-titolo').forEach(el => el.textContent = periodo(lunedi));
+    $('tuAnnulla').disabled = !storico.length;
+    tab.querySelectorAll('input[data-r]').forEach(el => {
+      const r = +el.dataset.r, c = +el.dataset.c, riga = righe[r], v = leggi(r, c);
+      if (el.value !== v) el.value = v;
+      if (riga.tipo === 'emp') {
+        const g = coppia(riga.id, piuGiorni(lunedi, c));
+        el.parentElement.classList.toggle('tu-riposo', !g[0] && !g[1]);
+        el.parentElement.classList.toggle('tu-errore', !!leggiTurno(v).errore);
+      }
+    });
+    const lista = visibili();
+    lista.forEach(d => tab.querySelector(`[data-tot="${d.id}"]`).textContent = hm(oreSettimana(d.id)));
+    for (let i = 0; i < 7; i++) {
+      const giorni = lista.map(d => coppia(d.id, piuGiorni(lunedi, i)));
+      const inServizio = t => giorni.filter(g => leggiTurno(g[t]).minuti > 0).length;
+      const min = giorni.flat().reduce((s, t) => s + leggiTurno(t).minuti, 0);
+      tab.querySelector(`[data-piede="${i}"]`).innerHTML = `${inServizio(0)} · ${inServizio(1)}<br>${hm(min)}`;
+    }
+    $('tuTotale').textContent = hm(lista.reduce((s, d) => s + oreSettimana(d.id), 0));
+    const somma = campo => [0, 1, 2, 3, 4, 5, 6].reduce((s, i) => s + (coperto(i, campo) || 0), 0) || '';
+    $('tuTotCol').textContent = somma('colazioni');
+    $('tuTotCene').textContent = somma('cene');
+    disegnaPasti();
+  }
+
+  /* ---------- selezione, tastiera, copia e incolla ---------- */
+  const rettangolo = () => ({
+    r1: Math.min(ancora.r, fine.r), r2: Math.max(ancora.r, fine.r),
+    c1: Math.min(ancora.c, fine.c), c2: Math.max(ancora.c, fine.c)
+  });
+  const piuCaselle = () => ancora.r !== fine.r || ancora.c !== fine.c;
+  const posizione = el => ({ r: +el.dataset.r, c: +el.dataset.c });
+  function evidenzia() {
+    const q = rettangolo(), multi = piuCaselle();
+    tab.querySelectorAll('input[data-r]').forEach(el => {
+      const { r, c } = posizione(el);
+      el.parentElement.classList.toggle('tu-sel', multi && r >= q.r1 && r <= q.r2 && c >= q.c1 && c <= q.c2);
+    });
+  }
+  function seleziona(a, b) {
+    ancora = a; fine = b;
+    const el = casella(a.r, a.c);
+    el.focus(); el.select(); evidenzia();
+  }
+  tab.addEventListener('mousedown', e => {
+    if (!e.target.matches('input[data-r]')) return;
+    trascina = true;
+    if (e.shiftKey) { e.preventDefault(); fine = posizione(e.target); }
+    else ancora = fine = posizione(e.target);
+    evidenzia();
+  });
+  tab.addEventListener('mouseover', e => {
+    if (trascina && e.target.matches('input[data-r]')) { fine = posizione(e.target); evidenzia(); }
+  });
+  document.addEventListener('mouseup', () => trascina = false);
+  tab.addEventListener('focusin', e => {
+    if (e.target.matches('input[data-r]') && !trascina) setTimeout(() => e.target.select(), 0);
+  });
+  tab.addEventListener('click', e => {
+    if (e.target.matches('input[data-r]')) { if (!piuCaselle()) e.target.select(); return; }
+    const matita = e.target.closest('.tu-modifica');
+    if (matita) return window.modificaDipendente(matita.closest('td').dataset.id);
+    const giorno = e.target.closest('th[data-col]');
+    if (giorno && righe.length > 2) {
+      const c = +giorno.dataset.col;
+      return seleziona({ r: 2, c }, { r: righe.length - 1, c });
+    }
+    const nome = e.target.closest('td.tu-nome');
+    if (nome) {
+      const r = +nome.dataset.riga;
+      seleziona({ r, c: 0 }, { r: r + 1, c: 6 });
+    }
+  });
+  tab.addEventListener('change', e => {
+    if (!e.target.matches('input[data-r]')) return;
+    const { r, c } = posizione(e.target), v = e.target.value;
+    operazione(() => scrivi(r, c, v));
+    aggiorna();
+  });
+  tab.addEventListener('keydown', e => {
+    const el = e.target;
+    if (!el.matches('input[data-r]')) return;
+    const p = posizione(el);
+    // Safari non copia se la casella attiva è vuota: le do un attimo un carattere da selezionare
+    if ((e.metaKey || e.ctrlKey) && e.key === 'c' && piuCaselle() && !el.value) {
+      el.value = ' '; el.select(); setTimeout(aggiorna, 50);
+      return;
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && piuCaselle()) {
+      e.preventDefault();
+      const q = rettangolo();
+      operazione(() => { for (let r = q.r1; r <= q.r2; r++) for (let c = q.c1; c <= q.c2; c++) scrivi(r, c, ''); });
+      return aggiorna();
+    }
+    if (e.key === 'Escape') { el.value = leggi(p.r, p.c); ancora = fine = p; evidenzia(); el.select(); return; }
+    const passi = { ArrowUp: [-1, 0], ArrowDown: [1, 0], Enter: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (!passi[e.key]) return;
+    const tutto = el.selectionStart === 0 && el.selectionEnd === el.value.length;
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !tutto) return;   // sto correggendo il testo
+    e.preventDefault();
+    const esteso = e.shiftKey && e.key !== 'Enter', da = esteso ? fine : p;
+    const a = {
+      r: Math.max(0, Math.min(righe.length - 1, da.r + passi[e.key][0])),
+      c: Math.max(0, Math.min(6, da.c + passi[e.key][1]))
+    };
+    if (esteso) { fine = a; evidenzia(); }
+    else seleziona(a, a);
+  });
+  /* Le caselle selezionate diventano testo a tabella (compatibile con Fogli Google) */
+  tab.addEventListener('copy', e => {
+    if (!piuCaselle()) return;
+    const q = rettangolo(), out = [];
+    for (let r = q.r1; r <= q.r2; r++) {
+      const riga = [];
+      for (let c = q.c1; c <= q.c2; c++) riga.push(leggi(r, c));
+      out.push(riga.join('\t'));
+    }
+    e.clipboardData.setData('text/plain', out.join('\n'));
+    e.preventDefault();
+    stato('Copiato', 'ok');
+  });
+  tab.addEventListener('paste', e => {
+    if (!e.target.matches('input[data-r]')) return;
+    const blocco = e.clipboardData.getData('text/plain').replace(/\r/g, '').replace(/\n$/, '').split('\n').map(x => x.split('\t'));
+    if (blocco.length === 1 && blocco[0].length === 1 && !piuCaselle()) return;  // incolla normale
+    e.preventDefault();
+    const q = rettangolo();
+    // se la selezione è più grande di ciò che ho copiato, ripeto il blocco
+    const alt = Math.max(q.r2 - q.r1 + 1, blocco.length), lar = Math.max(q.c2 - q.c1 + 1, blocco[0].length);
+    operazione(() => {
+      for (let i = 0; i < alt && q.r1 + i < righe.length; i++)
+        for (let j = 0; j < lar && q.c1 + j < 7; j++)
+          scrivi(q.r1 + i, q.c1 + j, blocco[i % blocco.length][j % blocco[0].length] ?? '');
+    });
+    aggiorna(); e.target.select();
+  });
+  document.addEventListener('keydown', e => {
+    if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+    if (vista !== 'admin' || $('scheda-turni').hidden || !$('modale').hidden) return;
+    const el = document.activeElement;
+    // se sto scrivendo in una casella, lascio l'annulla del browser
+    if (el.matches('#tuTabella input') && el.value !== leggi(+el.dataset.r, +el.dataset.c)) return;
+    e.preventDefault(); annulla();
+  });
+
+  /* ---------- settimane ---------- */
+  function vai(iso) { lunedi = lunediDi(iso); ancora = fine = { r: 0, c: 0 }; disegna(); }
+  document.querySelectorAll('.tu-prec').forEach(b => b.onclick = () => vai(piuGiorni(lunedi, -7)));
+  document.querySelectorAll('.tu-succ').forEach(b => b.onclick = () => vai(piuGiorni(lunedi, 7)));
+  document.querySelectorAll('.tu-oggi-btn').forEach(b => b.onclick = () => vai(dataISO(Date.now())));
+  document.querySelectorAll('.tu-data').forEach(i => i.onchange = () => i.value && vai(i.value));
+  $('tuFiltro').onchange = e => { filtro = e.target.value; disegna(); };
+  $('tuAnnulla').onclick = annulla;
+  $('tuNuovo').onclick = () => window.nuovoDipendente('', true);   // il badge si può associare dopo
+
+  /* L'ultima settimana con turni prima di quella mostrata */
+  function precedentePiena() {
+    const ids = new Set(visibili().map(d => d.id));
+    return db.turni.filter(t => t.data < lunedi && ids.has(t.dipId) && (t.primo || t.secondo))
+      .map(t => lunediDi(t.data)).sort().pop();
+  }
+  const copiaDa = lun => visibili().map(d => ({ id: d.id, giorni: settimanaDi(d.id, lun) }));
+  function applica(turni, descrizione) {
+    indicizza();
+    const presenti = new Set(visibili().map(d => d.id));
+    if ([...presenti].some(id => haTurni(id)) && !confirm('Questa settimana ha già dei turni. Li sostituisco?')) return;
+    operazione(() => turni.filter(t => presenti.has(t.id)).forEach(t => t.giorni.forEach((g, i) =>
+      g.forEach((valore, k) => scriviTurno(t.id, piuGiorni(lunedi, i), k, valore)))));
+    registraLog('Turni copiati', `${descrizione} → ${periodo(lunedi)}`); salva();
+    disegna(); avvisa('Turni copiati ✓');
+  }
+  $('tuDaPrec').onclick = () => { const p = precedentePiena(); applica(copiaDa(p), periodo(p)); };
+  $('tuCopia').onclick = () => {
+    indicizza();
+    appunti = { turni: copiaDa(lunedi), da: periodo(lunedi) };
+    $('tuIncolla').disabled = false;
+    stato('Settimana copiata: spostati su un’altra e premi “Incolla”', 'ok');
+  };
+  $('tuIncolla').onclick = () => applica(appunti.turni, appunti.da);
+  $('tuSvuota').onclick = () => {
+    if (!confirm('Svuoto i turni di questa settimana?')) return;
+    operazione(() => visibili().forEach(d => {
+      for (let i = 0; i < 7; i++) [0, 1].forEach(k => scriviTurno(d.id, piuGiorni(lunedi, i), k, ''));
+    }));
+    registraLog('Turni svuotati', periodo(lunedi)); salva();
+    disegna();
+  };
+
+  /* ---------- disegno dei fogli (PDF e immagine) ---------- */
+  const FONT = '"Hanken Grotesk", -apple-system, Arial, sans-serif';
+  const W = 2970, H = 2100, MARGINE = 80;          // A4 orizzontale a 254 dpi
+  const COL_COLAZ = '#e0962f', COL_CENA = '#0b6a83';
+  const logo = new Image();
+  logo.src = 'logo.png';
+  logo.onload = () => disegnaPasti();
+
+  function pennello(cv) {
+    const g = cv.getContext('2d');
+    const testo = (t, x, y, px, { colore = '#1d2b33', peso = 400, allinea = 'center', max } = {}) => {
+      g.font = `${peso} ${px}px ${FONT}`; g.fillStyle = colore; g.textAlign = allinea; g.textBaseline = 'middle';
+      g.fillText(t, x, y, max);
+    };
+    const rett = (x, y, w, h, fondo) => {
+      if (fondo) { g.fillStyle = fondo; g.fillRect(x, y, w, h); }
+      g.strokeStyle = '#b9ad9a'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+    };
+    const box = (x, y, w, h, colore, r = 24) => { g.fillStyle = colore; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+    const intestazione = (titolo, sotto, destra) => {
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+      if (logo.complete && logo.naturalWidth) g.drawImage(logo, MARGINE, MARGINE - 10, 160, 160 * logo.naturalHeight / logo.naturalWidth);
+      testo(titolo, MARGINE + 200, MARGINE + 45, 68, { peso: 700, allinea: 'left' });
+      testo(sotto, MARGINE + 200, MARGINE + 118, 42, { colore: '#6b645a', allinea: 'left' });
+      testo(destra, W - MARGINE, MARGINE + 118, 32, { colore: '#6b645a', allinea: 'right' });
+    };
+    return { g, testo, rett, box, intestazione };
+  }
+
+  /* Foglio turni: un canvas per pagina */
+  function fogliTurni() {
+    indicizza();
+    const lista = visibili(), conOre = $('tuConOre').checked;
+    const yTabella = 280, hTesta = 100, hCop = 80, hMin = 115, hMax = 175;
+    const spazio = H - MARGINE - yTabella - hTesta - hCop * 2;
+    const perPagina = Math.floor(spazio / hMin);
+    const nPagine = Math.max(1, Math.ceil(lista.length / perPagina));
+    const hRiga = Math.min(hMax, spazio / Math.min(Math.max(lista.length, 1), perPagina));
+    const wNome = 460, wOre = conOre ? 180 : 0;
+    const wG = (W - MARGINE * 2 - wNome - wOre) / 7;
+    const xG = i => MARGINE + wNome + wG * i;
+    const adesso = new Date();
+    const fogli = [];
+
+    for (let p = 0; p < nPagine; p++) {
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const { testo, rett, intestazione } = pennello(cv);
+      intestazione(`Turni ${periodo(lunedi)}`, 'Hotel Rosanna' + (filtro ? ' · ' + filtro : ''),
+        `Aggiornato il ${adesso.toLocaleDateString('it-IT')} alle ${fmtOra(adesso)}` + (nPagine > 1 ? ` · pagina ${p + 1}/${nPagine}` : ''));
+      let y = yTabella;
+      const testata = { colore: '#fff', peso: 700 };
+      rett(MARGINE, y, wNome, hTesta, COL_CENA);
+      GIORNI.forEach((n, i) => {
+        rett(xG(i), y, wG, hTesta, COL_CENA);
+        testo(`${n} ${daISO(piuGiorni(lunedi, i)).getDate()}`, xG(i) + wG / 2, y + hTesta / 2, 46, testata);
+      });
+      if (conOre) { rett(xG(7), y, wOre, hTesta, COL_CENA); testo('Ore', xG(7) + wOre / 2, y + hTesta / 2, 46, testata); }
+      y += hTesta;
+
+      [['Colazioni', 'colazioni'], ['Cene', 'cene']].forEach(([nome, campo]) => {
+        rett(MARGINE, y, wNome, hCop, '#f6f0e6');
+        testo(nome, MARGINE + 24, y + hCop / 2, 42, { allinea: 'left', peso: 600 });
+        for (let i = 0; i < 7; i++) {
+          rett(xG(i), y, wG, hCop, '#f6f0e6');
+          testo(String(coperto(i, campo) ?? ''), xG(i) + wG / 2, y + hCop / 2, 46, { peso: 700 });
+        }
+        if (conOre) rett(xG(7), y, wOre, hCop, '#f6f0e6');
+        y += hCop;
+      });
+
+      lista.slice(p * perPagina, (p + 1) * perPagina).forEach(d => {
+        rett(MARGINE, y, wNome, hRiga);
+        testo(d.nome, MARGINE + 24, y + hRiga / 2 - 20, 44, { allinea: 'left', peso: 700, max: wNome - 40 });
+        testo(d.reparto, MARGINE + 24, y + hRiga / 2 + 30, 30, { allinea: 'left', colore: '#6b645a', max: wNome - 40 });
+        settimanaDi(d.id).forEach((giorno, i) => {
+          const x = xG(i) + wG / 2;
+          if (!giorno[0] && !giorno[1]) {
+            rett(xG(i), y, wG, hRiga, '#fbe5e0');
+            testo('Riposo', x, y + hRiga / 2, 40, { colore: '#b0372b', peso: 600 });
+            return;
+          }
+          rett(xG(i), y, wG, hRiga);
+          giorno.forEach((t, k) => testo(t || '–', x, y + hRiga / 2 + (k ? 28 : -28), 46,
+            { colore: t ? '#1d2b33' : '#b0a798', peso: t ? 600 : 400, max: wG - 16 }));
+        });
+        if (conOre) {
+          rett(xG(7), y, wOre, hRiga, '#fcefd6');
+          testo(hm(oreSettimana(d.id)), xG(7) + wOre / 2, y + hRiga / 2, 46, { peso: 700 });
+        }
+        y += hRiga;
+      });
+      fogli.push(cv);
+    }
+    return fogli;
+  }
+
+  /* Foglio pasti: lo stesso disegno si vede a schermo e si scarica */
+  function disegnaPasti() {
+    if ($('scheda-pasti').hidden || !turniAttivi) return;
+    indicizza();
+    const giorni = GIORNI.map((nome, i) => ({
+      nome: `${nome} ${daISO(piuGiorni(lunedi, i)).getDate()}`,
+      col: coperto(i, 'colazioni'), cena: coperto(i, 'cene'),
+      arrivi: coperto(i, 'arrivi'), casa: coperto(i, 'casa'), partenze: coperto(i, 'partenze'),
+      esportato: coperto(i, 'esportato')
+    }));
+    const pieno = giorni.some(x => x.col !== null || x.cena !== null);
+    $('paTela').hidden = !pieno;
+    $('paVuoto').hidden = pieno;
+    // arrivi senza cene: di solito è un trattamento da controllare sul PMS
+    const strani = giorni.filter(x => x.arrivi > 0 && x.cena === 0);
+    $('paAvviso').hidden = !strani.length;
+    $('paAvviso').textContent = strani.map(x => `${x.nome}: ${x.arrivi} arrivi ma 0 cene. Controlla il trattamento su Bedzzle.`).join(' ');
+    if (!pieno) return;
+
+    const { g, testo, box, intestazione } = pennello($('paTela'));
+    const esportato = giorni.map(x => x.esportato).find(Boolean);
+    intestazione(`Previsioni pasti ${periodo(lunedi)}`, 'Hotel Rosanna', esportato ? `Dati Bedzzle del ${esportato}` : '');
+
+    const somma = k => giorni.reduce((t, x) => t + (x[k] || 0), 0);
+    const punta = k => giorni.reduce((m, x) => (x[k] || 0) > (m[k] || 0) ? x : m, giorni[0]);
+    const wR = (W - MARGINE * 2 - 40 * 3) / 4;
+    [
+      ['Colazioni in settimana', somma('col'), '', COL_COLAZ],
+      ['Cene in settimana', somma('cena'), '', COL_CENA],
+      ['Picco colazioni', punta('col').col || 0, punta('col').nome, COL_COLAZ],
+      ['Picco cene', punta('cena').cena || 0, punta('cena').nome, COL_CENA],
+    ].forEach(([etichetta, valore, giorno, colore], i) => {
+      const x = MARGINE + i * (wR + 40);
+      box(x, 290, wR, 260, '#f6f1e9');
+      box(x + 36, 334, 34, 34, colore, 8);
+      testo(etichetta, x + 90, 352, 40, { colore: '#6b645a', allinea: 'left' });
+      testo(String(valore), x + 36, 465, 120, { peso: 700, allinea: 'left' });
+      if (giorno) testo(giorno, x + wR - 36, 488, 46, { colore: '#6b645a', peso: 600, allinea: 'right' });
+    });
+
+    // grafico a barre affiancate
+    const xInizio = MARGINE + 300, wG = (W - MARGINE - xInizio) / 7, base = 1610, altezza = 850;
+    const massimo = Math.max(1, ...giorni.flatMap(x => [x.col || 0, x.cena || 0]));
+    [['Colazioni', COL_COLAZ], ['Cene', COL_CENA]].forEach(([n, c], i) => {
+      box(MARGINE, 690 + i * 80, 40, 40, c, 8);
+      testo(n, MARGINE + 60, 710 + i * 80, 44, { allinea: 'left', peso: 600 });
+    });
+    giorni.forEach((x, i) => {
+      const centro = xInizio + wG * i + wG / 2;
+      [[x.col, COL_COLAZ, -1], [x.cena, COL_CENA, 1]].forEach(([v, colore, lato]) => {
+        const cx = centro + lato * 66, h = v ? Math.max(8, v / massimo * altezza) : 0;
+        if (h) box(cx - 60, base - h, 120, h, colore, [16, 16, 0, 0]);
+        testo(v === null ? '–' : String(v), cx, base - h - 40, 50, { peso: 700, colore: v ? '#1d2b33' : '#b0a798' });
+      });
+      testo(x.nome, centro, base + 60, 52, { peso: 700 });
+    });
+    g.fillStyle = '#d8ccb8'; g.fillRect(MARGINE, base, W - MARGINE * 2, 3);
+
+    [['Arrivi', 'arrivi'], ['Già in casa', 'casa'], ['Partenze', 'partenze']].forEach(([nome, k], r) => {
+      const y = 1720 + r * 105;
+      if (r % 2 === 0) box(MARGINE, y, W - MARGINE * 2, 105, '#f6f1e9', 16);
+      testo(nome, MARGINE + 30, y + 52, 44, { allinea: 'left', colore: '#6b645a' });
+      giorni.forEach((x, i) => testo(String(x[k] ?? '–'), xInizio + wG * i + wG / 2, y + 52, 48,
+        { peso: 600, colore: x[k] ? '#1d2b33' : '#b0a798' }));
+    });
+  }
+
+  /* ---------- esportazione ---------- */
+  function fogliDa(vistaExport) {
+    if (vistaExport === 'pasti') {
+      if ($('paTela').hidden) { alert('Non ci sono coperti in questa settimana.'); return null; }
+      return { fogli: [$('paTela')], nome: `Pasti_${lunedi}` };
+    }
+    indicizza();
+    const errati = visibili().filter(d => settimanaDi(d.id).flat().some(t => leggiTurno(t).errore));
+    if (errati.length && !confirm(`Ci sono turni scritti male (bordo rosso): ${errati.map(d => d.nome).join(', ')}.\nEsporto lo stesso?`)) return null;
+    return { fogli: fogliTurni(), nome: `Turni_${lunedi}${filtro ? '_' + filtro : ''}` };
+  }
+  function pdfDa({ fogli }) {
+    const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    fogli.forEach((cv, i) => {
+      if (i) doc.addPage();
+      doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
+    });
+    return doc;
+  }
+  document.querySelectorAll('[data-scarica]').forEach(b => b.onclick = () => {
+    const [vistaExport, formato] = b.dataset.scarica.split(':');
+    const x = fogliDa(vistaExport);
+    if (!x) return;
+    if (formato === 'pdf') return pdfDa(x).save(x.nome + '.pdf');
+    x.fogli.forEach((cv, i) => cv.toBlob(blob =>
+      scarica(`${x.nome}${x.fogli.length > 1 ? '_' + (i + 1) : ''}.png`, blob, 'image/png')));
+  });
+  /* Condivisione diretta, solo dove il browser la supporta */
+  if (navigator.canShare?.({ files: [new File([''], 'a.pdf', { type: 'application/pdf' })] })) {
+    document.querySelectorAll('[data-condividi]').forEach(b => {
+      b.hidden = false;
+      b.onclick = () => {
+        const x = fogliDa(b.dataset.condividi);
+        if (!x) return;
+        const file = new File([pdfDa(x).output('blob')], x.nome + '.pdf', { type: 'application/pdf' });
+        navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') alert('Condivisione non riuscita: usa “PDF”.'); });
+      };
+    });
+  }
+
+  /* ---------- import del PDF "Previsioni pasti" di Bedzzle ---------- */
+  const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+
+  /* Righe di testo del PDF, ricostruite dall'alto in basso */
+  async function righePDF(file) {
+    const pdfjs = await import(PDFJS + 'pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+    const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const out = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const { items } = await (await doc.getPage(p)).getTextContent();
+      const linee = [];
+      items.filter(i => i.str.trim()).sort((a, b) => b.transform[5] - a.transform[5]).forEach(i => {
+        const ultima = linee.at(-1);
+        if (ultima && Math.abs(ultima.y - i.transform[5]) < 3) ultima.pezzi.push(i);
+        else linee.push({ y: i.transform[5], pezzi: [i] });
+      });
+      linee.forEach(l => out.push(l.pezzi.sort((a, b) => a.transform[4] - b.transform[4])
+        .map(i => i.str).join(' ').replace(/\s+/g, ' ').trim()));
+    }
+    return out;
+  }
+  /* Legge i giorni e controlla che le somme tornino con la riga "Totale" */
+  function leggiPrevisioni(testo) {
+    if (!testo.some(r => /Data Arrivi Casa Partenze Colaz\.? Cena/i.test(r)))
+      throw new Error('non è il report “Previsioni pasti” (o Bedzzle ha cambiato le colonne)');
+    const giorni = [], somme = [0, 0, 0, 0, 0];
+    let totali = null, esportato = '';
+    for (const r of testo) {
+      let m = r.match(/^(?:Lun|Mar|Mer|Gio|Ven|Sab|Dom) (\d\d)\/(\d\d)\/(\d{4}) (\d+) (\d+) (\d+) (\d+) (\d+)$/);
+      if (m) {
+        const n = m.slice(4).map(Number);
+        n.forEach((x, i) => somme[i] += x);
+        const [arrivi, casa, partenze, colazioni, cene] = n;
+        giorni.push({ data: `${m[3]}-${m[2]}-${m[1]}`, arrivi, casa, partenze, colazioni, cene });
+      } else if ((m = r.match(/^Totale (\d+) (\d+) (\d+) (\d+) (\d+)$/))) totali = m.slice(1).map(Number);
+      else if ((m = r.match(/(\d\d\/\d\d\/\d{4} \d\d:\d\d)/))) esportato = m[1];
+    }
+    if (!giorni.length) throw new Error('nel PDF non ho trovato giorni');
+    if (!totali || totali.some((t, i) => t !== somme[i])) throw new Error('i giorni letti non tornano con la riga Totale, quindi non importo nulla');
+    return { giorni, esportato };
+  }
+  async function importaPDF(file) {
+    if (!file || !turniAttivi) return;
+    stato('Leggo il PDF…');
+    try {
+      const { giorni, esportato } = leggiPrevisioni(await righePDF(file));
+      operazione(() => giorni.forEach(({ data, ...valori }) => scriviCoperto(data, { ...valori, esportato })));
+      registraLog('Coperti importati da Bedzzle', `${giorni.length} giorni dal ${fmtDataBreve(giorni[0].data)}`); salva();
+      vai(giorni[0].data);
+      avvisa(`Importati ${giorni.length} giorni ✓`);
+    } catch (e) { console.error(e); stato(''); alert('Import non riuscito: ' + e.message); }
+  }
+  $('paImporta').onclick = () => $('paFile').click();
+  $('paFile').onchange = e => { importaPDF(e.target.files[0]); e.target.value = ''; };
+  const suPasti = e => vista === 'admin' && !$('scheda-pasti').hidden && e.dataTransfer.types.includes('Files');
+  document.addEventListener('dragover', e => { if (suPasti(e)) e.preventDefault(); });
+  document.addEventListener('drop', e => { if (suPasti(e)) { e.preventDefault(); importaPDF(e.dataTransfer.files[0]); } });
+
+  return {
+    /* chiamata a ogni aggiornamento del pannello */
+    render() {
+      ['turni', 'pasti'].forEach(n => {
+        const avviso = $(n === 'turni' ? 'tuDb' : 'paDb');
+        avviso.hidden = turniAttivi;
+        $(n + 'Corpo').hidden = !turniAttivi;
+      });
+      if (turniAttivi) disegna();
+    },
+    /* all'uscita dal pannello */
+    azzera() { storico = []; appunti = null; $('tuIncolla').disabled = true; },
+    importaPDF
+  };
+})();
+
+/* =====================================================================
    16. AVVIO
    ===================================================================== */
 function aggiornaTutto() {
   riempiSelectDip('rDip'); riempiSelectDip('tDip'); riempiSelectDip('fDip');
-  renderRiepilogo(); renderFoglio(); renderTimbrature(); renderChiamate(); renderDipendenti(); renderImpostazioni();
+  renderRiepilogo(); renderFoglio(); renderTimbrature(); renderChiamate(); renderDipendenti(); renderImpostazioni(); Turni.render();
 }
 document.getElementById('fMese').value = dataISO(Date.now()).slice(0, 7);
 document.getElementById('cMese').value = dataISO(Date.now()).slice(0, 7);
