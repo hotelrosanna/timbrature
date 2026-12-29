@@ -329,6 +329,7 @@
       <button data-scheda="riepilogo" class="attiva" title="Riepilogo" aria-label="Riepilogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span>Riepilogo</span></button>
       <button data-scheda="turni" title="Turni" aria-label="Turni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg><span>Turni</span></button>
       <button data-scheda="pasti" title="Pasti" aria-label="Pasti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 4-3 7v3h3zm0 10v8"/></svg><span>Pasti</span></button>
+      <button data-scheda="confronto" title="Report turni" aria-label="Report turni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M8 15l3-4 3 2 5-6"/></svg><span>Report turni</span></button>
       <button data-scheda="foglio" title="Foglio ore" aria-label="Foglio ore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></svg><span>Foglio ore</span></button>
       <button data-scheda="timbrature" title="Timbrature" aria-label="Timbrature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Timbrature</span></button>
       <button data-scheda="chiamate" title="Chiamate" aria-label="Chiamate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3.5l1.5 4.5-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4.5 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg><span>Chiamate</span></button>
@@ -458,6 +459,38 @@
       <div class="card" id="paAvviso" style="background:var(--warn-bg)" hidden></div>
       <canvas id="paTela" width="2970" height="2100"></canvas>
       <div class="card vuoto" id="paVuoto">Nessun coperto per questa settimana.<br>Trascina qui il PDF “Previsioni pasti” di Bedzzle, oppure premi “Importa da Bedzzle”.</div>
+    </div>
+  </div>
+
+  <!-- REPORT: turni previsti contro timbrature -->
+  <div id="scheda-confronto" hidden>
+    <div class="card" id="xrDb" hidden><b>Manca un aggiornamento del database.</b> Apri Supabase &rarr; SQL Editor, incolla il contenuto del file
+      <code>supabase/aggiornamento-02-turni.sql</code> e premi Run. Poi ricarica questa pagina.</div>
+    <div id="xrCorpo">
+      <div class="card">
+        <div class="filtri">
+          <button id="xrSettimana">Settimana</button>
+          <button id="xrMese">Mese</button>
+          <label>Dal <input type="date" id="xrDal"></label>
+          <label>Al <input type="date" id="xrAl"></label>
+          <label>Dipendente <select id="xrDip"></select></label>
+          <label>Tolleranza (minuti) <input type="number" id="xrToll" min="0" max="120" value="10" style="width:90px"></label>
+          <span style="flex:1"></span>
+          <label>Formato <select id="xrFormato"><option value="pdf">PDF</option><option value="csv">CSV (Excel)</option></select></label>
+          <button id="xrEsporta" class="primario">Esporta</button>
+        </div>
+      </div>
+      <div class="kpi" id="xrKpi"></div>
+      <section class="pannello">
+        <h2>Per persona</h2>
+        <div class="tabella" id="xrPersone"></div>
+      </section>
+      <section class="pannello">
+        <div class="sez-testa"><h2>Giorno per giorno</h2>
+          <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="xrSolo" checked> Solo da controllare</label></div>
+        <div class="tabella" id="xrGiorni"></div>
+        <p class="tenue" id="xrNota" style="margin-bottom:0"></p>
+      </section>
     </div>
   </div>
 
@@ -1430,7 +1463,7 @@ setInterval(() => {
 
 // Schede del pannello
 const TITOLI = {
-  riepilogo: 'Riepilogo', turni: 'Turni', pasti: 'Pasti', foglio: 'Foglio ore', timbrature: 'Timbrature',
+  riepilogo: 'Riepilogo', turni: 'Turni', pasti: 'Pasti', confronto: 'Report turni', foglio: 'Foglio ore', timbrature: 'Timbrature',
   chiamate: 'Chiamate', dipendenti: 'Dipendenti', impostazioni: 'Impostazioni'
 };
 function vaiScheda(nome) {
@@ -1439,7 +1472,7 @@ function vaiScheda(nome) {
   const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   document.getElementById('sottotitoloScheda').textContent = oggi[0].toUpperCase() + oggi.slice(1);
   document.querySelectorAll('#schede [data-scheda]').forEach(x => x.classList.toggle('attiva', x.dataset.scheda === nome));
-  ['riepilogo', 'turni', 'pasti', 'foglio', 'timbrature', 'chiamate', 'dipendenti', 'impostazioni'].forEach(n =>
+  ['riepilogo', 'turni', 'pasti', 'confronto', 'foglio', 'timbrature', 'chiamate', 'dipendenti', 'impostazioni'].forEach(n =>
     document.getElementById('scheda-' + n).hidden = n !== nome);
   aggiornaTutto();
   ricordaPannello();
@@ -3245,16 +3278,175 @@ const Turni = (() => {
     },
     /* all'uscita dal pannello */
     azzera() { storico = []; appunti = null; $('tuIncolla').disabled = true; },
-    importaPDF
+    importaPDF,
+    leggiTurno
   };
 })();
+
+/* =====================================================================
+   15d. REPORT TURNI: orari previsti contro timbrature
+   ---------------------------------------------------------------------
+   - Si confrontano solo le giornate concluse.
+   - Ritardi e uscite anticipate: sugli orari REALI, oltre la tolleranza.
+   - Differenza ore: ore CONTEGGIATE (arrotondate) meno ore previste.
+   - Se una persona in una settimana non ha nessun turno scritto, le sue
+     giornate di quella settimana non vengono confrontate.
+   ===================================================================== */
+const lunediDella = iso => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dataISO(d.getTime()); };
+const fmtDiff = min => (Math.round(min) > 0 ? '+' : Math.round(min) < 0 ? '−' : '') + fmtHM(Math.abs(min));
+
+// Le due fasce previste di un giorno come intervalli di tempo
+function fascePreviste(turno, data) {
+  const fasce = [], voci = [];
+  if (turno) [['M', turno.primo], ['S', turno.secondo]].forEach(([nome, grezzo]) => {
+    const t = Turni.leggiTurno(grezzo);
+    if (!t.minuti) { if (t.testo && !t.errore) voci.push(t.testo); return; }
+    const [h, m] = t.testo.split('–')[0].split(':').map(Number);
+    const da = new Date(data + 'T00:00'); da.setHours(h, m || 0);
+    fasce.push({ nome, testo: t.testo, min: t.minuti, da: da.getTime(), a: da.getTime() + t.minuti * MIN });
+  });
+  return { fasce, voci: [...new Set(voci)] };
+}
+
+// Confronta un giorno: ritorna i problemi trovati (vuoto = tutto a posto)
+function confrontaGiorno(fasce, voci, g, tolleranza) {
+  const problemi = [], agg = (tipo, classe, testo) => problemi.push({ tipo, classe, testo });
+  const sessioni = (g?.sessioni || []).map(se => ({
+    se, da: se.in ? se.in.ts : se.out.ts - MIN, a: se.out ? se.out.ts : se.in.ts + MIN
+  }));
+  const usate = new Set();
+  if (fasce.length && !sessioni.length) agg('assenza', 'e-err', 'Assente (nessuna timbratura)');
+  else for (const f of fasce) {
+    const sue = sessioni.filter(x => x.da < f.a && x.a > f.da);
+    if (!sue.length) { agg('assenza', 'e-err', `Turno ${f.nome} non timbrato`); continue; }
+    sue.forEach(x => usate.add(x));
+    const entrate = sue.filter(x => x.se.in).map(x => x.se.in.ts), uscite = sue.filter(x => x.se.out).map(x => x.se.out.ts);
+    const ritardo = entrate.length ? (Math.min(...entrate) - f.da) / MIN : 0;
+    const anticipo = uscite.length ? (f.a - Math.max(...uscite)) / MIN : 0;
+    const oltre = -anticipo;
+    if (ritardo > tolleranza) agg('ritardo', 'e-warn', `Ritardo ${fmtHM(ritardo)} (${f.nome})`);
+    if (anticipo > tolleranza) agg('anticipo', 'e-warn', `Uscita anticipata ${fmtHM(anticipo)} (${f.nome})`);
+    if (oltre > tolleranza) agg('oltre', 'e-blu', `Uscita ${fmtHM(oltre)} dopo (${f.nome})`);
+  }
+  if (sessioni.some(x => !usate.has(x)))
+    agg('fuori', 'e-blu', fasce.length ? 'Timbratura fuori turno' : voci.length ? `Timbrato in ${voci.join(', ').toLowerCase()}` : 'Lavorato nel giorno di riposo');
+  (g?.anomalie || []).forEach(a => agg('anomalia', 'e-err', a));
+  return problemi;
+}
+
+function calcolaConfronto() {
+  const dal = val('xrDal'), al = val('xrAl'), dip = val('xrDip'), tolleranza = Math.max(0, Number(val('xrToll')) || 0);
+  const adesso = Date.now();
+  const giornate = new Map(calcolaGiornate(db.timbrature, S()).map(g => [g.dipId + '|' + g.data, g]));
+  const turni = new Map(db.turni.map(t => [t.id, t]));
+  // settimane in cui ogni persona ha almeno un turno scritto
+  const compilate = new Set(db.turni.filter(t => t.primo || t.secondo).map(t => t.dipId + '|' + lunediDella(t.data)));
+  const righe = [], senzaTurni = new Map();
+  if (!dal || !al) return { righe, senzaTurni };
+  for (const d of db.dipendenti.filter(x => !dip || x.id === dip)) {
+    for (const data of giorniTra(dal, al)) {
+      const chiave = d.id + '|' + data, g = giornate.get(chiave);
+      if (!compilate.has(d.id + '|' + lunediDella(data))) {
+        if (g) senzaTurni.set(d.nome, (senzaTurni.get(d.nome) || 0) + 1);
+        continue;
+      }
+      const { fasce, voci } = fascePreviste(turni.get(chiave), data);
+      if (!g && !fasce.length && !voci.length) continue;                // riposo rispettato
+      if (data > dataISO(adesso) || g?.inCorso || fasce.some(f => f.a > adesso)) continue;   // non ancora conclusa
+      righe.push({
+        dipId: d.id, nome: d.nome, data,
+        previsto: fasce.map(f => f.testo).join(' · ') || voci.join(', ') || 'Riposo',
+        timbrato: g ? descriviSessioni(g) : '—',
+        previsteMin: fasce.reduce((s, f) => s + f.min, 0),
+        contateMin: g?.pagatoMin || 0,
+        problemi: confrontaGiorno(fasce, voci, g, tolleranza)
+      });
+    }
+  }
+  righe.sort((a, b) => b.data.localeCompare(a.data) || a.nome.localeCompare(b.nome));
+  return { righe, senzaTurni };
+}
+
+// Totali di un gruppo di righe
+function sommaConfronto(righe) {
+  const conta = tipo => righe.reduce((s, r) => s + r.problemi.filter(p => p.tipo === tipo).length, 0);
+  const previste = righe.reduce((s, r) => s + r.previsteMin, 0), contate = righe.reduce((s, r) => s + r.contateMin, 0);
+  return { previste, contate, diff: contate - previste, ritardi: conta('ritardo'), anticipi: conta('anticipo'),
+    assenze: conta('assenza'), fuori: conta('fuori') };
+}
+const perPersonaConfronto = righe => [...new Set(righe.map(r => r.dipId))]
+  .map(id => ({ id, nome: nomeDip(id), ...sommaConfronto(righe.filter(r => r.dipId === id)) }))
+  .sort((a, b) => a.nome.localeCompare(b.nome));
+
+function renderConfronto() {
+  document.getElementById('xrDb').hidden = turniAttivi;
+  document.getElementById('xrCorpo').hidden = !turniAttivi;
+  if (!turniAttivi) return;
+  const { righe, senzaTurni } = calcolaConfronto(), t = sommaConfronto(righe);
+  const num = (n, classe = 'e-warn') => n ? `<span class="etichetta ${classe}">${n}</span>` : '0';
+  document.getElementById('xrKpi').innerHTML = [
+    [fmtHM(t.previste), 'ore previste'], [fmtHM(t.contate), 'ore conteggiate'], [fmtDiff(t.diff), 'differenza'],
+    [t.ritardi, 'ritardi'], [t.assenze, 'turni non timbrati']
+  ].map(([v, e]) => `<div><b>${v}</b><span>${e}</span></div>`).join('');
+
+  const persone = perPersonaConfronto(righe);
+  document.getElementById('xrPersone').innerHTML = persone.length ? `<table>
+    <thead><tr><th>Dipendente</th><th>Previste</th><th>Conteggiate</th><th>Differenza</th><th>Ritardi</th><th>Uscite anticipate</th><th>Non timbrati</th><th>Fuori turno</th></tr></thead>
+    <tbody>${persone.map(r => `<tr>
+      <td><a href="#" class="link" title="Apri il foglio ore" onclick="apriFoglio('${r.id}','${val('xrAl').slice(0, 7)}');return false">${esc(r.nome)}</a></td>
+      <td class="num">${fmtHM(r.previste)}</td><td class="num">${fmtHM(r.contate)}</td><td class="num"><b>${fmtDiff(r.diff)}</b></td>
+      <td>${num(r.ritardi)}</td><td>${num(r.anticipi)}</td><td>${num(r.assenze, 'e-err')}</td><td>${num(r.fuori, 'e-blu')}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="vuoto">Nessuna giornata da confrontare: nel periodo servono turni scritti nella scheda Turni.</p>';
+
+  const solo = document.getElementById('xrSolo').checked;
+  const viste = solo ? righe.filter(r => r.problemi.length) : righe;
+  document.getElementById('xrGiorni').innerHTML = viste.length ? `<table>
+    <thead><tr><th>Data</th><th>Dipendente</th><th>Turno previsto</th><th>Timbrature</th><th>Differenza</th><th>Esito</th></tr></thead>
+    <tbody>${viste.map(r => `<tr><td class="num">${fmtData(r.data)}</td><td>${esc(r.nome)}</td><td>${esc(r.previsto)}</td><td>${esc(r.timbrato)}</td>
+      <td class="num">${fmtDiff(r.contateMin - r.previsteMin)}</td>
+      <td>${r.problemi.map(p => `<span class="etichetta ${p.classe}">${esc(p.testo)}</span>`).join(' ') || '<span class="etichetta e-ok">Regolare</span>'}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="vuoto">${righe.length ? 'Niente da controllare in questo periodo.' : 'Nessuna giornata.'}</p>`;
+
+  const escluse = [...senzaTurni].map(([n, c]) => `${esc(n)} (${c})`).join(', ');
+  document.getElementById('xrNota').innerHTML = `Ritardi e uscite sono sugli orari reali; la differenza usa le ore conteggiate (arrotondate). Si vedono solo le giornate concluse.`
+    + (escluse ? `<br><b>Non confrontate</b> perché in quella settimana non c'è nessun turno scritto (giornate timbrate): ${escluse}.` : '');
+}
+
+// Periodo: Settimana / Mese
+function periodoConfronto(tipo) {
+  impostaPeriodo('xrDal', 'xrAl', tipo);
+  renderConfronto();
+}
+document.getElementById('xrSettimana').onclick = () => periodoConfronto('settimana');
+document.getElementById('xrMese').onclick = () => periodoConfronto('mese');
+['xrDal', 'xrAl', 'xrDip', 'xrToll', 'xrSolo'].forEach(id => document.getElementById(id).onchange = renderConfronto);
+impostaPeriodo('xrDal', 'xrAl', 'mese');
+
+document.getElementById('xrEsporta').onclick = () => {
+  const { righe } = calcolaConfronto(), t = sommaConfronto(righe);
+  if (!righe.length) return alert('Nessuna giornata da esportare in questo periodo.');
+  const viste = document.getElementById('xrSolo').checked ? righe.filter(r => r.problemi.length) : righe;
+  esporta({
+    file: `report_turni_${val('xrDal')}_${val('xrAl')}`,
+    titolo: 'Turni previsti e timbrature',
+    info: [['Periodo', `${fmtDataBreve(val('xrDal'))} - ${fmtDataBreve(val('xrAl'))}`], ['Dipendente', val('xrDip') ? nomeDip(val('xrDip')) : 'Tutti'],
+      ['Tolleranza', `${val('xrToll')} min`]],
+    testa: ['Data', 'Dipendente', 'Turno previsto', 'Timbrature', 'Previste', 'Conteggiate', 'Differenza', 'Esito'],
+    righe: viste.slice().reverse().map(r => [fmtDataBreve(r.data), r.nome, r.previsto, r.timbrato === '—' ? '-' : r.timbrato,
+      fmtHM(r.previsteMin), fmtHM(r.contateMin), fmtDiff(r.contateMin - r.previsteMin).replace('−', '-'),
+      r.problemi.map(p => p.testo).join(' | ') || 'Regolare']),
+    totali: perPersonaConfronto(righe).map(r => ['TOTALE', r.nome, `Ritardi: ${r.ritardi} - Non timbrati: ${r.assenze}`, '', fmtHM(r.previste), fmtHM(r.contate), fmtDiff(r.diff).replace('−', '-'), ''])
+      .concat([['TOTALE', 'Tutti', '', '', fmtHM(t.previste), fmtHM(t.contate), fmtDiff(t.diff).replace('−', '-'), '']]),
+    orizzontale: true, caratteri: 7.5
+  }, val('xrFormato'));
+};
 
 /* =====================================================================
    16. AVVIO
    ===================================================================== */
 function aggiornaTutto() {
   riempiSelectDip('rDip'); riempiSelectDip('tDip'); riempiSelectDip('fDip');
-  renderRiepilogo(); renderFoglio(); renderTimbrature(); renderChiamate(); renderDipendenti(); renderImpostazioni(); Turni.render();
+  renderRiepilogo(); renderFoglio(); renderTimbrature(); renderChiamate(); renderDipendenti(); renderImpostazioni(); Turni.render(); riempiSelectDip('xrDip'); renderConfronto();
 }
 document.getElementById('fMese').value = dataISO(Date.now()).slice(0, 7);
 document.getElementById('cMese').value = dataISO(Date.now()).slice(0, 7);
